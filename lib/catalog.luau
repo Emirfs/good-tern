@@ -14,7 +14,7 @@ export type Plugin = {
 	description: string,
 	--- The list's section, such as "Usage and quotas".
 	section: string,
-	--- `owner/name` on GitHub, when it is there.
+	--- `owner/name` on GitHub. Only a plugin of this machine that is not in the list may have none.
 	repo: string?,
 	--- The plugin's folder inside the repository; "" is its root.
 	path: string,
@@ -24,6 +24,8 @@ export type Plugin = {
 	--- "archived", "inactive" or "unavailable".
 	status: string?,
 	screenshot: string?,
+	--- Where it is on this machine, for one that is not in the list.
+	folder: string?,
 }
 
 -- What `metadata.json` says of a repository. `screenshots` is by folder, "" being the root.
@@ -119,8 +121,11 @@ function Catalog.plugins(yaml: string, meta: { [string]: Meta }): { Plugin }
 	return out
 end
 
---- What `tern plugin install` takes.
+--- What `tern plugin install` takes; for a plugin that is on this machine only, its folder.
 function Catalog.source(plugin: Plugin): string
+	if not plugin.repo then
+		return plugin.folder or ""
+	end
 	return `github.com/{plugin.repo}` .. (if plugin.path ~= "" then `/{plugin.path}` else "")
 end
 
