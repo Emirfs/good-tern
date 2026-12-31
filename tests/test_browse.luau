@@ -59,6 +59,13 @@ check.eq(names(front[2].plugins), "p14 p13 p12 p11 p10 p9", "the last updated of
 check.eq(names(front[3].plugins), "p7 p8", "the rest")
 check.eq(#Browse.front({ many[1] }, 6), 1, "no empty shelf")
 
+-- Descriptions
+local runs = Browse.runs("Runs `omp` here.")
+check.eq(#runs, 3, "text, code, text")
+check.eq(runs[2].text, "omp", "the code without its backticks")
+check.eq(runs[2].code and not runs[1].code and not runs[3].code, true, "only it is code")
+check.eq(#Browse.runs(""), 0, "no description")
+
 -- Ages
 local now = os.time({ year = 2026, month = 12, day = 31, hour = 12 })
 check.eq(Browse.age("2026-12-31", now), "today", "today")

@@ -121,6 +121,17 @@ function Browse.similar(plugins: { Plugin }, plugin: Plugin, count: number): { P
 	return out
 end
 
+--- A description's runs of text, and whether each stands between backticks.
+function Browse.runs(text: string): { { text: string, code: boolean } }
+	local out = {}
+	for i, part in string.split(text, "`") do
+		if part ~= "" then
+			table.insert(out, { text = part, code = i % 2 == 0 })
+		end
+	end
+	return out
+end
+
 local function days(year: number, month: number, day: number): number
 	return os.time({ year = year, month = month, day = day, hour = 12 }) // 86400
 end
