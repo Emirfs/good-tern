@@ -6,6 +6,11 @@ A plugin store inside [Tern](https://github.com/stencil-hq/tern). It shows the c
 [Awesome Tern](https://github.com/theblazehen/awesome-tern) list by what a plugin does for you, with its
 screenshot first.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/store-dark.webp">
+  <img src="images/store-light.webp" alt="Good Tern in a Tern pane: categories on the left, plugins as cards with their screenshots, and the selected one on the right" width="1600">
+</picture>
+
 - **Opens where you are**, in the focused pane's place. Close it and that pane is back as it was.
 - **A page for each plugin**: its README, the panels and commands it brings, and what is like it.
 - **In your Tern**: a picture of the plugin in your own theme, layout and fonts, without installing it.
@@ -14,6 +19,17 @@ screenshot first.
   that names no system stays, as nobody has said it does not work.
 - **Installs, updates and removes** through Tern's own `tern plugin` command, and lists what you have under
   *Installed*, also what is not in the list.
+
+A plugin's page has its README, what it brings and the buttons to install it:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/page-dark.webp">
+  <img src="images/page-light.webp" alt="The page of Flashcards for Tern, with its README beside its facts" width="1600">
+</picture>
+
+Its *In your Tern* tab shows it running in a hidden Tern that looks like yours:
+
+<img src="images/preview.webp" alt="Flashcards for Tern open beside a terminal, in the reader's theme" width="1600">
 
 ## Install
 
@@ -51,6 +67,7 @@ is removed afterwards and the picture is kept. Without a graphics card it takes 
 | `host.luau` | The block: its state, keys and events |
 | `style.css` | The look, for this block only |
 | `lib/` | One job for each module |
+| `images/` | This page's pictures |
 | `scripts/` | Checks to run by hand |
 | `tests/` | `test_*.luau` for the modules, `*.txt` scenarios for the block in a headless Tern, over the made-up list in `catalog/` |
 
