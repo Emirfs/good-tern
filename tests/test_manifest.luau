@@ -26,6 +26,7 @@ id = "not-a-block"
 entry = "ui.luau"
 ]==])
 check.eq(m.id, "cards", "the plugin's id, not a table's")
+check.eq(m.name, "cards", "a plugin without a name goes by its id")
 check.eq(m.version, "1.2.0", "a value before a comment")
 check.eq(m.min_tern, "1.0.1", "the oldest Tern")
 check.eq(m.window, "window.luau", "a value in single quotes")

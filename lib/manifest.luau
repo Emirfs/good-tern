@@ -11,6 +11,8 @@ export type Command = { id: string, title: string }
 
 export type Manifest = {
 	id: string,
+	name: string,
+	description: string,
 	version: string,
 	--- The oldest Tern it takes, or nil.
 	min_tern: string?,
@@ -53,6 +55,8 @@ function Manifest.parse(toml: string): Manifest
 	end
 	return {
 		id = top.id or "",
+		name = top.name or top.id or "",
+		description = top.description or "",
 		version = top.version or "",
 		min_tern = top.min_tern_version,
 		window = top.window,
