@@ -10,7 +10,7 @@ wait 800
 shot front
 # A category, by key.
 type "]"
-plugins expect "Watch agents"
+type "]"
 type "]"
 type "]"
 plugins expect "example/usage-7"

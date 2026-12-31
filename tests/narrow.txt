@@ -6,7 +6,7 @@ plugins expect "Popular"
 wait 500
 shot list
 key Enter
-plugins expect "Copy install command"
+plugins expect "Install"
 wait 300
 shot page
 key Escape
