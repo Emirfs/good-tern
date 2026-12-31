@@ -1,0 +1,129 @@
+/* The store's look. Colours are the theme's tokens; sizes in cells (--sf-cw) match the widths in host.luau. */
+
+.sf-main[data-surface='plugin.good-tern.store'] {
+	overflow: hidden !important;
+
+	[data-role='gt.head'] {
+		flex: none;
+	}
+
+	/* Three columns that scroll on their own under a head that stays. */
+	[data-role='gt.body'] {
+		flex: 1 1 0;
+		min-height: 0;
+	}
+	[data-role='gt.categories'] {
+		flex: none;
+		width: calc(26 * var(--sf-cw));
+	}
+	[data-role='gt.list'] {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+	[data-role='gt.details'] {
+		flex: none;
+		box-sizing: border-box;
+		width: calc(48 * var(--sf-cw));
+		padding-left: 16px;
+		border-left: 1px solid var(--l1);
+	}
+	[data-role='gt.details.alone'] {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+
+	/* ---------- categories */
+	[data-role='gt.group'] {
+		padding: 14px 10px 4px;
+		font-size: 12px;
+	}
+	[data-role='gt.category'],
+	[data-role='gt.category.on'] {
+		height: 30px;
+		padding: 0 10px;
+		border-radius: 8px;
+	}
+	[data-role='gt.category']:hover {
+		background: var(--fill-1);
+	}
+	[data-role='gt.category.on'] {
+		background: var(--fill-3);
+	}
+
+	/* ---------- cards */
+	[data-role='gt.shelf'] {
+		padding: 2px 0 10px;
+		font-size: 15px;
+	}
+	[data-role^='gt.grid.'] {
+		display: grid;
+		gap: 12px;
+		padding-bottom: 22px;
+	}
+	[data-role='gt.grid.1'] { grid-template-columns: minmax(0, 1fr); }
+	[data-role='gt.grid.2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	[data-role='gt.grid.3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	[data-role='gt.grid.4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	[data-role='gt.grid.5'] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+	[data-role='gt.grid.6'] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+	[data-role='gt.card'],
+	[data-role='gt.card.on'] {
+		padding: 8px 8px 10px;
+		border-radius: 12px;
+		background: var(--fill-1);
+	}
+	[data-role='gt.card']:hover {
+		background: var(--fill-2);
+	}
+	[data-role='gt.card.on'] {
+		background: var(--fill-3);
+		box-shadow: inset 0 0 0 1px var(--l3);
+	}
+	[data-role='gt.thumb'],
+	[data-role='gt.thumb.tile'] {
+		width: 100%;
+		height: 120px;
+		margin-bottom: 6px;
+		border-radius: 8px;
+		overflow: hidden;
+	}
+	[data-role='gt.thumb'] {
+		object-fit: cover;
+	}
+	[data-role='gt.thumb.tile'],
+	[data-role='gt.shot.tile'] {
+		justify-content: center;
+		background: var(--fill-2);
+	}
+	/* Two lines of description even when it has one, so a row's cards end together. */
+	[data-role='gt.about'] {
+		min-height: calc(2 * var(--sf-lh));
+	}
+	[data-role='gt.more'] {
+		justify-content: center;
+		padding: 0 0 20px;
+	}
+
+	/* ---------- details */
+	[data-role='gt.name'] {
+		font-size: 20px;
+		font-weight: 600;
+		line-height: 26px;
+	}
+	[data-role='gt.shot.tile'] {
+		height: 140px;
+		border-radius: 8px;
+	}
+	[data-role='gt.similar'] {
+		box-sizing: border-box;
+		width: calc(100% + 16px);
+		height: 28px;
+		padding: 0 8px;
+		margin: 0 -8px;
+		border-radius: 7px;
+	}
+	[data-role='gt.similar']:hover {
+		background: var(--fill-2);
+	}
+}
