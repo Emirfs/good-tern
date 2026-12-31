@@ -3,6 +3,7 @@
 local Browse = require("./browse")
 local Catalog = require("./catalog")
 local Categories = require("./categories")
+local Installed = require("./installed")
 
 local ui = tern.ui
 
@@ -15,8 +16,14 @@ function Parts.line(text: string, token: string?): Node
 	return ui.node("text", { spans = { ui.span(text, token) }, lines = 1, grow = 1, title = text })
 end
 
+--- A mark for a plugin this machine has.
+function Parts.mark(): Node
+	return ui.node("icon", { key = "mark", name = "check", tone = "success", title = "Installed" })
+end
+
+--- Its stars; none for a plugin that is not in the list, whose stars are not known.
 function Parts.stars(plugin: Plugin): Node
-	return ui.node("text", { spans = { ui.span(`★ {plugin.stars}`, "muted mono") }, wrap = "none", shrink = 0 })
+	return ui.node("text", { spans = { ui.span(`★ {plugin.stars}`, "muted mono") }, wrap = "none", shrink = 0, hidden = plugin.section == "" })
 end
 
 --- A description's spans, its code in the `code` token.
@@ -45,11 +52,16 @@ function Parts.picture(plugin: Plugin, blob: (string | false)?, role: string, cl
 end
 
 --- What the list says of a plugin, as pairs.
-function Parts.facts(plugin: Plugin, now: number, more: { { Spans } }): Node
-	local rows: { { Spans } } = {
-		{ "Does", ui.span(Categories.of(plugin.section).title) },
-		{ "Stars", ui.span(tostring(plugin.stars), "mono") },
-	}
+function Parts.facts(plugin: Plugin, now: number, installed: Installed.Installed?, more: { { Spans } }): Node
+	local rows: { { Spans } } = {}
+	-- One that is on this machine only has no such facts.
+	if plugin.section ~= "" then
+		table.insert(rows, { "Does", ui.span(Categories.of(plugin.section).title) } :: { Spans })
+		table.insert(rows, { "Stars", ui.span(tostring(plugin.stars), "mono") } :: { Spans })
+	end
+	if installed then
+		table.insert(rows, { "Installed", ui.span(if installed.linked then `linked from {installed.dir}` else installed.version, "mono") } :: { Spans })
+	end
 	if plugin.pushed ~= "" then
 		table.insert(rows, { "Updated", ui.span(Browse.age(plugin.pushed, now)) } :: { Spans })
 	end
@@ -76,7 +88,7 @@ function Parts.about(plugin: Plugin): { Node }
 	local out = {
 		ui.node("col", { key = "title", gap = "xs" }, {
 			ui.node("text", { spans = { ui.span(plugin.name) }, role = "gt.name" }),
-			ui.node("text", { spans = { ui.span(plugin.repo or "", "muted") } }),
+			ui.node("text", { spans = { ui.span(plugin.repo or "On this computer only", "muted") } }),
 		}),
 	}
 	local problem = plugin.status and STATUS[plugin.status]
