@@ -62,6 +62,11 @@ sections:
       url: https://github.com/example/status-7
       kind: plugin
       description: Made-up plugin 7 of Status and dashboards, with a description that runs past one line of its card.
+    # A real address, as lib/platforms.luau knows what it runs on.
+    - name: bell
+      url: https://github.com/qiaoqinyu/tern-bell
+      kind: plugin
+      description: Rings on one system only.
   - title: Orchestration
     entries:
     - name: orchestration-1

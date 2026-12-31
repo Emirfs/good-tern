@@ -1,0 +1,27 @@
+# Only the plugins for one system: S goes from any to macOS, Linux and Windows.
+#   GOOD_TERN_CATALOG=tests/catalog tern plugin test .
+size 1500 900
+plugins run plugin.good-tern.open
+plugins expect "Popular"
+type "/"
+type "bell"
+plugins expect "1 found"
+plugins expect "macOS only"
+key Enter
+wait 300
+shot any
+type "s"
+plugins expect "1 found"
+type "s"
+plugins expect "Only plugins for Linux are shown."
+shot linux
+# One that names no system stays.
+key Escape
+plugins expect "Popular"
+plugins expect "no limit named"
+# The choice is kept, also for the next run: back to any.
+type "s"
+type "s"
+type "/"
+type "bell"
+plugins expect "1 found"
