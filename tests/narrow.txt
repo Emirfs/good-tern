@@ -1,0 +1,13 @@
+# In a narrow pane the details take the list's place, and the categories are a menu.
+#   GOOD_TERN_CATALOG=tests/catalog tern plugin test .
+size 620 900
+plugins run plugin.good-tern.open
+plugins expect "Popular"
+wait 500
+shot list
+key Enter
+plugins expect "Copy install command"
+wait 300
+shot details
+key Escape
+plugins expect "Popular"
