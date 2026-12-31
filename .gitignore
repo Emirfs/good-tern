@@ -1,0 +1,11 @@
+# Written by `tern plugin types .`, different for each Tern version
+tern.d.luau
+
+# What `tern plugin test . --out shots` draws
+/shots/
+
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
