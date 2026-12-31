@@ -20,8 +20,14 @@ export type Docs = {
 
 local known: { [string]: Docs } = {}
 
--- Reads one file of a repository; nil when it is not there.
-local function file(repo: string, path: string, done: (string?) -> ())
+-- Reads one file of a plugin's repository, or of its folder when it has none; nil when it is not there.
+local function file(plugin: Plugin, path: string, done: (string?) -> ())
+	local repo = plugin.repo
+	if not repo then
+		local ok, text = pcall(tern.fs.read, `{plugin.folder}/{path}`)
+		done(if ok then text else nil)
+		return
+	end
 	if Source.folder then
 		local ok, text = pcall(tern.fs.read, `{Source.folder}/repos/{repo}/{path}`)
 		done(if ok then text else nil)
@@ -47,28 +53,28 @@ function Docs.of(plugin: Plugin, changed: () -> ()): Docs
 	end
 	local docs: Docs = { settled = false, commands = {} }
 	known[plugin.id] = docs
-	local repo, folder = plugin.repo :: string, plugin.path
+	local folder = plugin.path
 
 	local function show(text: string?, from: string)
 		docs.settled = true
-		docs.readme = if text then Readme.portable(text, repo, from) else nil
+		docs.readme = if text then Readme.portable(text, plugin.repo or "", from) else nil
 		if not text then
 			-- Asked for again when the page opens the next time.
 			known[plugin.id] = nil
 		end
 		changed()
 	end
-	file(repo, inside(folder, "README.md"), function(text)
+	file(plugin, inside(folder, "README.md"), function(text)
 		if text or folder == "" then
 			show(text, folder)
 		else
-			file(repo, "README.md", function(root)
+			file(plugin, "README.md", function(root)
 				show(root, "")
 			end)
 		end
 	end)
 
-	file(repo, inside(folder, "plugin.toml"), function(toml)
+	file(plugin, inside(folder, "plugin.toml"), function(toml)
 		if not toml then
 			return
 		end
@@ -76,7 +82,7 @@ function Docs.of(plugin: Plugin, changed: () -> ()): Docs
 		docs.manifest = manifest
 		changed()
 		if manifest.window then
-			file(repo, inside(folder, manifest.window), function(source)
+			file(plugin, inside(folder, manifest.window), function(source)
 				docs.commands = Manifest.commands(source or "")
 				changed()
 			end)
