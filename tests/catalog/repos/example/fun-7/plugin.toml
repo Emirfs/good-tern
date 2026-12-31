@@ -1,0 +1,11 @@
+schema = 1
+id = "fun-seven"
+name = "Fun seven"
+version = "2.1.0"
+min_tern_version = "1.0.1"
+window = "window.luau"
+styles = ["style.css"]
+
+[[blocks]]
+id = "fun"
+title = "Fun"
