@@ -6,5 +6,6 @@ require("./test_browse")
 require("./test_catalog")
 require("./test_line")
 require("./test_manifest")
+require("./test_readme")
 
 print(`{check.count} checks passed`)
