@@ -1,0 +1,58 @@
+# What README.md's "Development" runs by hand: the modules' tests, the types, and the block in a headless Tern.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  TERN: 1.0.8
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      # lune and luau-lsp, in the versions of rokit.toml.
+      - uses: CompeyDev/setup-rokit@b6ae4cc687c3e594f679977282191d4719daaf17 # v0.2.2
+
+      - name: Get Tern
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/tern"
+          cd "$RUNNER_TEMP/tern"
+          gh release download "v$TERN" -R stencil-hq/tern -p "Tern-$TERN-windows-x86_64.zip" -p SHA256SUMS.txt
+          grep "windows-x86_64.zip" SHA256SUMS.txt | sha256sum -c -
+          unzip -q "Tern-$TERN-windows-x86_64.zip"
+          cygpath -w "$PWD/tern" >> "$GITHUB_PATH"
+
+      - name: Modules
+        run: lune run tests/run
+
+      - name: Types
+        run: |
+          tern.com plugin types .
+          luau-lsp analyze --platform=standard --definitions=@tern=tern.d.luau host.luau window.luau lib/*.luau
+
+      - name: Block
+        env:
+          GOOD_TERN_CATALOG: tests/catalog
+        run: tern.com plugin test . --out shots
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: shots
+          path: shots
+          if-no-files-found: ignore
