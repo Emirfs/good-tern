@@ -148,4 +148,57 @@
 	[data-role='gt.working'] {
 		padding-top: 80px;
 	}
+
+	/* ---------- motion: what comes in rises a little. Tern's "Reduce motion" turns all of it off. */
+	[data-role='gt.card'],
+	[data-role='gt.card.on'] {
+		animation: gt-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+		transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+	}
+	[data-role='gt.card']:hover,
+	[data-role='gt.card.on']:hover {
+		transform: translateY(-3px);
+		box-shadow: 0 8px 20px rgb(0 0 0 / 0.18), inset 0 0 0 1px var(--l2);
+	}
+	[data-role^='gt.grid.'] > :nth-child(2) { animation-delay: 30ms; }
+	[data-role^='gt.grid.'] > :nth-child(3) { animation-delay: 60ms; }
+	[data-role^='gt.grid.'] > :nth-child(4) { animation-delay: 90ms; }
+	[data-role^='gt.grid.'] > :nth-child(5) { animation-delay: 120ms; }
+	[data-role^='gt.grid.'] > :nth-child(n + 6) { animation-delay: 150ms; }
+	[data-role='gt.thumb'],
+	[data-role='gt.shot'],
+	[data-role='gt.preview'] {
+		animation: gt-appear 240ms ease backwards;
+	}
+	[data-role='gt.fresh'] {
+		animation: gt-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+	}
+	[data-role='gt.aside'] {
+		animation: gt-slide 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+	}
+	[data-role='gt.category'],
+	[data-role='gt.category.on'],
+	[data-role='gt.similar'] {
+		transition: background-color 140ms ease;
+	}
+}
+
+@keyframes gt-rise {
+	from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes gt-slide {
+	from { opacity: 0; transform: translateX(-14px); }
+}
+@keyframes gt-appear {
+	from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sf-main[data-surface='plugin.good-tern.store'] [data-role^='gt.'] {
+		animation: none !important;
+		transition: none !important;
+	}
+	.sf-main[data-surface='plugin.good-tern.store'] [data-role^='gt.card']:hover {
+		transform: none;
+	}
 }
