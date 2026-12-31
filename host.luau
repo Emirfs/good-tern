@@ -4,8 +4,11 @@
 local Browse = require("./lib/browse")
 local Catalog = require("./lib/catalog")
 local Categories = require("./lib/categories")
+local Changes = require("./lib/changes")
 local Docs = require("./lib/docs")
+local Installed = require("./lib/installed")
 local Line = require("./lib/line")
+local Origin = require("./lib/origin")
 local Page = require("./lib/page")
 local Preview = require("./lib/preview")
 local Scene = require("./lib/scene")
@@ -26,6 +29,8 @@ type State = {
 	-- The selected plugin's page is open, on this tab.
 	open: boolean,
 	tab: Page.Tab,
+	-- The question before a removal is open.
+	asking: boolean,
 	-- How this reader's Tern looks, from the window half.
 	look: Scene.Look,
 	-- Blob ids of the previews this pane has, by the preview itself.
@@ -48,6 +53,9 @@ local PAGE_COLUMNS = 110
 
 local plugins: { Plugin }? = nil
 local counts: { [string]: number } = {}
+-- What this machine has: by the id of the plugin in the list, and those the list does not have.
+local installed: { [string]: Installed.Installed } = {}
+local own: { Plugin } = {}
 local loading = false
 local problem: string? = nil
 local panes: { [number]: State } = {}
@@ -58,8 +66,44 @@ local function render_all()
 	end
 end
 
+-- Matches the plugins of this machine with the list's, by where they came from.
+local function match()
+	local by_source: { [string]: Plugin } = {}
+	local list: { Plugin } = plugins or {}
+	for _, plugin in list do
+		if plugin.repo then
+			by_source[Origin.key(plugin.repo, plugin.path)] = plugin
+		end
+	end
+	installed, own = {}, {}
+	local count = 0
+	for _, each in Installed.list() do
+		local plugin = if each.repo then by_source[Origin.key(each.repo, each.path)] else nil
+		if not plugin then
+			local made: Plugin = {
+				id = `own-{each.id}`,
+				name = each.name,
+				url = if each.repo then `https://github.com/{each.repo}` else "",
+				description = each.description,
+				section = "",
+				repo = each.repo,
+				path = each.path,
+				stars = 0,
+				pushed = "",
+				folder = each.dir,
+			}
+			table.insert(own, made)
+			plugin = made
+		end
+		installed[(plugin :: Plugin).id] = each
+		count += 1
+	end
+	counts[Categories.INSTALLED] = count
+end
+
 local function take(list: { Plugin })
 	plugins, counts = list, Browse.counts(list)
+	match()
 end
 
 local function refresh()
@@ -91,17 +135,25 @@ end
 
 -- Every shelf the state asks for, before the limit.
 local function shelves(state: State): { Browse.Shelf }
-	local all = plugins or {}
+	local all: { Plugin } = plugins or {}
+	if state.category == Categories.INSTALLED then
+		local here = table.clone(own)
+		for _, plugin in all do
+			if installed[plugin.id] then
+				table.insert(here, plugin)
+			end
+		end
+		all = here
+	end
 	if state.category == Categories.ALL and state.query.text == "" and state.sort == "stars" then
 		-- Two full rows on each of the first shelves.
 		return Browse.front(all, 2 * math.max((select(2, size(state))), 2))
 	end
-	local found = Browse.filter(all, state.category, state.query.text, state.sort)
+	local found = Browse.filter(all, if state.category == Categories.INSTALLED then Categories.ALL else state.category, state.query.text, state.sort)
 	if #found == 0 then
 		return {}
 	end
-	local category = Categories.get(state.category)
-	local title = if category then category.title else "All plugins"
+	local title = Categories.title(state.category)
 	return { { title = if state.query.text ~= "" then `{title}: {#found} found` else title, plugins = found } }
 end
 
@@ -135,7 +187,7 @@ end
 
 local function selected(state: State): Plugin?
 	-- A plugin picked under "Similar" need not be among the cards.
-	return (find(plugins or {}, state.selected))
+	return (find(plugins or {}, state.selected)) or (find(own, state.selected))
 end
 
 local function ask(state: State, plugin: Plugin)
@@ -167,6 +219,12 @@ local function reset(state: State)
 	restart(state)
 end
 
+local function open(state: State, id: string, tab: Page.Tab)
+	state.selected, state.open, state.tab, state.asking = id, true, tab, false
+	Changes.clear()
+	table.insert(state.ops, { "scroll", Page.TEXT, "start" })
+end
+
 local function move(state: State, by: number)
 	local _, flat, total = cut(shelves(state), state.limit)
 	if #flat == 0 then
@@ -181,6 +239,7 @@ local function move(state: State, by: number)
 	state.selected = flat[math.min(to, #flat)].id
 	if state.open then
 		-- The page shows another plugin; the cards are not drawn.
+		open(state, state.selected :: string, state.tab)
 		return
 	end
 	local shown = cut(shelves(state), state.limit)
@@ -198,13 +257,24 @@ local function step_category(state: State, by: number)
 	restart(state)
 end
 
-local function open(state: State, id: string, tab: Page.Tab)
-	state.selected, state.open, state.tab = id, true, tab
-	table.insert(state.ops, { "scroll", Page.TEXT, "start" })
+local function change(state: State, verb: Changes.Verb)
+	local plugin = selected(state)
+	local has = if plugin then installed[plugin.id] else nil
+	state.asking = false
+	if not plugin or Changes.busy() then
+		return
+	elseif verb == "install" or verb == "update" then
+		if plugin.repo then
+			Changes.start(verb, plugin.id, plugin.name, Catalog.source(plugin))
+		end
+	elseif has and has.id ~= tern.plugin.id then
+		Changes.start(if has.linked then "unlink" else "remove", plugin.id, plugin.name, has.id)
+	end
 end
 
 local function act(state: State, name: string, value: any)
 	local plugin = selected(state)
+	local has = if plugin then installed[plugin.id] else nil
 	if name == "open" then
 		open(state, value, "readme")
 	elseif name == "pick" then
@@ -213,10 +283,10 @@ local function act(state: State, name: string, value: any)
 		if (size(state)) ~= "wide" then
 			open(state, value, "readme")
 		end
-	elseif name == "try" and plugin then
+	elseif name == "try" and plugin and plugin.repo then
 		-- Shows the preview, or what running one means and the button for it.
 		open(state, plugin.id, "preview")
-	elseif name == "preview" and plugin then
+	elseif name == "preview" and plugin and plugin.repo then
 		open(state, plugin.id, "preview")
 		Preview.start(plugin, state.look, render_all)
 	elseif name == "back" then
@@ -232,10 +302,20 @@ local function act(state: State, name: string, value: any)
 		refresh()
 	elseif name == "add" then
 		state.cx:open(Source.ADDING)
-	elseif name == "copy" and plugin then
+	elseif name == "install" and not has then
+		change(state, "install")
+	elseif name == "update" and has and not has.linked then
+		change(state, "update")
+	elseif name == "ask" and has and has.id ~= tern.plugin.id then
+		state.asking = true
+	elseif name == "keep" then
+		state.asking = false
+	elseif name == "remove" and state.asking then
+		change(state, "remove")
+	elseif name == "copy" and plugin and plugin.repo then
 		state.cx:copy(`tern plugin install {Catalog.source(plugin)}`)
 		state.cx:toast("success", "Install command copied")
-	elseif name == "github" and plugin then
+	elseif name == "github" and plugin and plugin.url ~= "" then
 		state.cx:open(plugin.url)
 	end
 end
@@ -286,10 +366,32 @@ local KEYS: { [string]: (State) -> () } = {
 
 local PAGE_KEYS: { [string]: (State) -> () } = {
 	escape = function(state)
-		state.open = false
+		if state.asking then
+			state.asking = false
+		else
+			state.open = false
+		end
+	end,
+	i = function(state)
+		act(state, "install")
+	end,
+	u = function(state)
+		act(state, "update")
+	end,
+	x = function(state)
+		act(state, "ask")
+	end,
+	y = function(state)
+		act(state, "remove")
+	end,
+	n = function(state)
+		act(state, "keep")
 	end,
 	tab = function(state)
-		open(state, state.selected :: string, if state.tab == "readme" then "preview" else "readme")
+		local plugin = selected(state)
+		if plugin and plugin.repo then
+			open(state, plugin.id, if state.tab == "readme" then "preview" else "readme")
+		end
 	end,
 	left = function(state)
 		move(state, -1)
@@ -334,6 +436,9 @@ local function page(state: State, plugin: Plugin, similar: { Plugin }): Page.Mod
 		plugin = plugin,
 		similar = similar,
 		docs = Docs.of(plugin, render_all),
+		installed = installed[plugin.id],
+		change = Changes.current(),
+		asking = state.asking,
 		tab = state.tab,
 		narrow = state.cx.cols < PAGE_COLUMNS,
 		shot = state.shots[plugin.id],
@@ -350,6 +455,25 @@ local function look(text: any): Scene.Look
 	return if ok and type(value) == "table" then value else {}
 end
 
+Installed.find(function()
+	match()
+	render_all()
+end)
+
+local DONE = { install = "Installed", update = "Updated", remove = "Removed", unlink = "Unlinked" }
+
+Changes.listen(function(ended: Changes.Change, worked: boolean)
+	match()
+	for _, state in panes do
+		if worked then
+			state.cx:toast("success", `{DONE[ended.verb]} {ended.name}`)
+		else
+			state.cx:toast("error", `{ended.name}: that did not work`, ended.why)
+		end
+		state.cx:render()
+	end
+end)
+
 tern.block.define("store", {
 	font = "sans",
 
@@ -358,13 +482,15 @@ tern.block.define("store", {
 		local s = if type(saved) == "table" then saved else {}
 		local state: State = {
 			cx = cx,
-			category = if Categories.get(s.category) then s.category else Categories.ALL,
+			category = if s.category == Categories.INSTALLED or Categories.get(s.category) then s.category else Categories.ALL,
 			sort = if s.sort == "updated" or s.sort == "name" then s.sort else "stars",
 			query = Line.new(if type(s.query) == "string" then s.query else nil),
 			typing = false,
 			selected = if type(s.selected) == "string" then s.selected else nil,
-			open = false,
-			tab = "readme",
+			-- An install reloads the store too: it comes back on the page it was on.
+			open = s.open == true and type(s.selected) == "string",
+			tab = if s.tab == "preview" then "preview" else "readme",
+			asking = false,
 			look = look(args[1]),
 			pictures = {},
 			limit = PAGE,
@@ -373,6 +499,7 @@ tern.block.define("store", {
 			ops = {},
 		}
 		panes[cx.pane] = state
+		match()
 		local at = os.time()
 		if not plugins then
 			local kept, when = Source.kept()
@@ -394,13 +521,17 @@ tern.block.define("store", {
 	end,
 
 	save = function(state: State): any
-		return { category = state.category, sort = state.sort, query = state.query.text, selected = state.selected }
+		return { category = state.category, sort = state.sort, query = state.query.text, selected = state.selected, open = state.open, tab = state.tab }
 	end,
 
 	view = function(state: State, cx: BlockCx): BlockView
 		local kind, columns = size(state)
 		local shown, flat, total = cut(shelves(state), state.limit)
 		local plugin = selected(state)
+		if not plugin then
+			-- The one the page was about is gone from this machine and is not in the list.
+			state.open = false
+		end
 		if not plugin and flat[1] then
 			plugin = flat[1]
 			state.selected = flat[1].id
@@ -424,6 +555,7 @@ tern.block.define("store", {
 			columns = columns,
 			plugins = plugins,
 			counts = counts,
+			installed = installed,
 			shelves = shown,
 			total = total,
 			more = total - #flat,
