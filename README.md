@@ -11,7 +11,19 @@ screenshot first.
 - **In your Tern**: a picture of the plugin in your own theme, layout and fonts, without installing it.
 - **Dressed as your Tern**: colours, corners and fonts come from your theme, and it holds still with *Reduce motion*.
 
-In development: it does not install plugins yet; it copies the command that does.
+- **Installs, updates and removes** through Tern's own `tern plugin` command, and lists what you have under
+  *Installed*, also what is not in the list.
+
+## Install
+
+```sh
+tern plugin install github.com/Emirfs/good-tern
+```
+
+Then choose **Good Tern: browse plugins** from the command palette. It needs `git`, as `tern plugin install` does.
+
+A plugin's code runs in your Tern with your rights. The store shows the community's list and vouches for none of it:
+read what you install.
 
 ## Add your plugin
 
