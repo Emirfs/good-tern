@@ -79,11 +79,11 @@ function Catalog.locate(url: string): (string?, string?)
 		return nil, nil
 	end
 	local repo = `{owner}/{string.gsub(name :: string, "%.git$", "")}`
-	rest = string.gsub(rest :: string, "/+$", "")
-	if rest == "" then
+	local inside = string.gsub(rest :: string, "/+$", "")
+	if inside == "" or string.find(inside, "^/tree/[^/]+$") then
 		return repo, ""
 	end
-	return repo, string.match(rest, "^/tree/[^/]+/(.+)$") or (if string.find(rest, "^/tree/[^/]+$") then "" else nil)
+	return repo, (string.match(inside, "^/tree/[^/]+/(.+)$"))
 end
 
 local function slug(url: string): string
