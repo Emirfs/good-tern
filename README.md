@@ -10,7 +10,8 @@ screenshot first.
 - **A page for each plugin**: its README, the panels and commands it brings, and what is like it.
 - **In your Tern**: a picture of the plugin in your own theme, layout and fonts, without installing it.
 - **Dressed as your Tern**: colours, corners and fonts come from your theme, and it holds still with *Reduce motion*.
-
+- **For your system**: leaves out the plugins that say they do not run on macOS, Linux or Windows, as you choose. One
+  that names no system stays, as nobody has said it does not work.
 - **Installs, updates and removes** through Tern's own `tern plugin` command, and lists what you have under
   *Installed*, also what is not in the list.
 
@@ -50,6 +51,7 @@ is removed afterwards and the picture is kept. Without a graphics card it takes 
 | `host.luau` | The block: its state, keys and events |
 | `style.css` | The look, for this block only |
 | `lib/` | One job for each module |
+| `scripts/` | Checks to run by hand |
 | `tests/` | `test_*.luau` for the modules, `*.txt` scenarios for the block in a headless Tern, over the made-up list in `catalog/` |
 
 Modules in `lib/` that say so at their top do not use Tern's API, so they are tested without Tern.
@@ -60,6 +62,7 @@ Modules in `lib/` that say so at their top do not use Tern's API, so they are te
 tern plugin link .           # use this folder as the installed plugin
 lune run tests/run           # the modules
 GOOD_TERN_CATALOG=tests/catalog tern plugin test .   # the block, over a made-up list
+lune run scripts/platforms   # what lib/platforms.luau says against the READMEs of today
 ```
 
 The versions of [lune](https://github.com/lune-org/lune) and
