@@ -8,6 +8,11 @@ screenshot first.
 
 In development: it browses the list, but does not install plugins yet.
 
+## What it reads
+
+The list and its star counts come from Awesome Tern on GitHub, and each screenshot from the address the list
+gives. Both are kept in the plugin's data folder. Nothing about you is sent.
+
 ## Layout
 
 | Path | What it holds |
@@ -26,7 +31,7 @@ Modules in `lib/` that say so at their top do not use Tern's API, so they are te
 ```sh
 tern plugin link .           # use this folder as the installed plugin
 lune run tests/run           # the modules
-tern plugin test .           # the block
+GOOD_TERN_CATALOG=tests/catalog tern plugin test .   # the block, over a made-up list
 ```
 
 The versions of [lune](https://github.com/lune-org/lune) and
