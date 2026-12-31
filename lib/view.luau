@@ -83,6 +83,15 @@ local function head(m: Model): Node
 		},
 	}))
 	table.insert(row, ui.button("", { key = "refresh", icon = "refresh", variant = "quiet", busy = m.loading, title = "Refresh (r)", actions = { click = "refresh" } }))
+	-- At the row's far end; only its icon where the row is short.
+	table.insert(row, ui.node("row", { key = "gap", grow = 1, hidden = m.size == "narrow" }, {}))
+	table.insert(row, ui.button(if m.size == "narrow" then "" else "Add your plugin", {
+		key = "add",
+		icon = "plus",
+		keys = if m.size == "narrow" then nil else { "a" },
+		title = "Add your plugin to Awesome Tern, the list this store shows (a)",
+		actions = { click = "add" },
+	}))
 	return ui.node("row", { key = "head", role = "gt.head", gap = "md", wrap = m.size == "narrow" }, row)
 end
 

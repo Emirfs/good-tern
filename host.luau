@@ -230,6 +230,8 @@ local function act(state: State, name: string, value: any)
 		reset(state)
 	elseif name == "refresh" then
 		refresh()
+	elseif name == "add" then
+		state.cx:open(Source.ADDING)
 	elseif name == "copy" and plugin then
 		state.cx:copy(`tern plugin install {Catalog.source(plugin)}`)
 		state.cx:toast("success", "Install command copied")
@@ -277,6 +279,9 @@ local KEYS: { [string]: (State) -> () } = {
 		act(state, "try")
 	end,
 	r = refresh,
+	a = function(state)
+		act(state, "add")
+	end,
 }
 
 local PAGE_KEYS: { [string]: (State) -> () } = {

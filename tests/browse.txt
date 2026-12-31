@@ -5,6 +5,7 @@ plugins run plugin.good-tern.open
 plugins expect "Popular"
 plugins expect "Recently updated"
 plugins expect "Read more"
+plugins expect "Add your plugin"
 wait 800
 shot front
 # A category, by key.
