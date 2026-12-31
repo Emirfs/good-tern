@@ -36,31 +36,36 @@ function Readme.address(address: string, repo: string, folder: string, picture: 
 	return `https://github.com/{repo}/{if picture then "raw" else "blob"}/HEAD/{join(folder, address)}`
 end
 
+-- `gsub` with a function of several captures, which its type does not know.
+local function swap(line: string, pattern: string, with: any): string
+	return (string.gsub(line, pattern, with))
+end
+
 local function outside_code(line: string, repo: string, folder: string): string
 	local function full(address: string, picture: boolean): string
 		return Readme.address(address, repo, folder, picture)
 	end
 	-- [text](address "title") and ![alt](address)
-	line = string.gsub(line, "(!?)(%[[^%[%]]*%])%(<?([^%s%)>]+)>?", function(bang: string, text: string, address: string)
+	line = swap(line, "(!?)(%[[^%[%]]*%])%(<?([^%s%)>]+)>?", function(bang: string, text: string, address: string)
 		return `{bang}{text}({full(address, bang ~= "")}`
 	end)
 	-- A picture that is itself a link: [![alt](picture)](address)
-	line = string.gsub(line, "(%)%])%(([^%s%)]+)", function(close: string, address: string)
+	line = swap(line, "(%)%])%(([^%s%)]+)", function(close: string, address: string)
 		return `{close}({full(address, false)}`
 	end)
 	-- [name]: address
-	line = string.gsub(line, "^(%s*%[[^%]]+%]:%s*)<?([^%s>]+)>?", function(head: string, address: string)
+	line = swap(line, "^(%s*%[[^%]]+%]:%s*)<?([^%s>]+)>?", function(head: string, address: string)
 		return head .. full(address, string.find(string.lower(address), "%.%a+$") ~= nil and string.find(string.lower(address), "%.md$") == nil)
 	end)
-	line = string.gsub(line, "(src%s*=%s*[\"'])([^\"']+)", function(head: string, address: string)
+	line = swap(line, "(src%s*=%s*[\"'])([^\"']+)", function(head: string, address: string)
 		return head .. full(address, true)
 	end)
-	line = string.gsub(line, "(srcset%s*=%s*[\"'])([^\"'%s]+)", function(head: string, address: string)
+	line = swap(line, "(srcset%s*=%s*[\"'])([^\"'%s]+)", function(head: string, address: string)
 		return head .. full(address, true)
 	end)
-	return (string.gsub(line, "(href%s*=%s*[\"'])([^\"']+)", function(head: string, address: string)
+	return swap(line, "(href%s*=%s*[\"'])([^\"']+)", function(head: string, address: string)
 		return head .. full(address, false)
-	end))
+	end)
 end
 
 --- The README of `folder` in `repo`, for showing anywhere. Code blocks stay as they are.
