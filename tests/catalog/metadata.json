@@ -1,0 +1,302 @@
+{
+	"example/usage-1": {
+		"stars": 3,
+		"pushed": "2026-02-02",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/usage-2": {
+		"stars": 6,
+		"pushed": "2026-03-03",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/usage-3": {
+		"stars": 9,
+		"pushed": "2026-04-04",
+		"status": null
+	},
+	"example/usage-4": {
+		"stars": 12,
+		"pushed": "2026-05-05",
+		"status": "archived",
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/usage-5": {
+		"stars": 15,
+		"pushed": "2026-06-06",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/usage-6": {
+		"stars": 18,
+		"pushed": "2026-07-07",
+		"status": null
+	},
+	"example/usage-7": {
+		"stars": 21,
+		"pushed": "2026-08-08",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/status-1": {
+		"stars": 24,
+		"pushed": "2026-09-09",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/status-2": {
+		"stars": 27,
+		"pushed": "2026-10-10",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/status-3": {
+		"stars": 30,
+		"pushed": "2026-11-11",
+		"status": null
+	},
+	"example/status-4": {
+		"stars": 33,
+		"pushed": "2026-12-12",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/status-5": {
+		"stars": 36,
+		"pushed": "2026-01-13",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/status-6": {
+		"stars": 39,
+		"pushed": "2026-02-14",
+		"status": null
+	},
+	"example/status-7": {
+		"stars": 42,
+		"pushed": "2026-03-15",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/orchestration-1": {
+		"stars": 45,
+		"pushed": "2026-04-16",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/orchestration-2": {
+		"stars": 48,
+		"pushed": "2026-05-17",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/orchestration-3": {
+		"stars": 51,
+		"pushed": "2026-06-18",
+		"status": null
+	},
+	"example/orchestration-4": {
+		"stars": 54,
+		"pushed": "2026-07-19",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/orchestration-5": {
+		"stars": 57,
+		"pushed": "2026-08-20",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/orchestration-6": {
+		"stars": 60,
+		"pushed": "2026-09-21",
+		"status": null
+	},
+	"example/orchestration-7": {
+		"stars": 63,
+		"pushed": "2026-10-22",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/git-1": {
+		"stars": 66,
+		"pushed": "2026-11-23",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/git-2": {
+		"stars": 69,
+		"pushed": "2026-12-24",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/git-3": {
+		"stars": 72,
+		"pushed": "2026-01-25",
+		"status": null
+	},
+	"example/git-4": {
+		"stars": 75,
+		"pushed": "2026-02-26",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/git-5": {
+		"stars": 78,
+		"pushed": "2026-03-27",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/git-6": {
+		"stars": 81,
+		"pushed": "2026-04-28",
+		"status": null
+	},
+	"example/git-7": {
+		"stars": 84,
+		"pushed": "2026-05-01",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/issues-1": {
+		"stars": 87,
+		"pushed": "2026-06-02",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/issues-2": {
+		"stars": 90,
+		"pushed": "2026-07-03",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/issues-3": {
+		"stars": 93,
+		"pushed": "2026-08-04",
+		"status": null
+	},
+	"example/issues-4": {
+		"stars": 96,
+		"pushed": "2026-09-05",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/issues-5": {
+		"stars": 99,
+		"pushed": "2026-10-06",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/issues-6": {
+		"stars": 102,
+		"pushed": "2026-11-07",
+		"status": null
+	},
+	"example/issues-7": {
+		"stars": 105,
+		"pushed": "2026-12-08",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/fun-1": {
+		"stars": 108,
+		"pushed": "2026-01-09",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/fun-2": {
+		"stars": 111,
+		"pushed": "2026-02-10",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/fun-3": {
+		"stars": 114,
+		"pushed": "2026-03-11",
+		"status": null
+	},
+	"example/fun-4": {
+		"stars": 117,
+		"pushed": "2026-04-12",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/fun-5": {
+		"stars": 120,
+		"pushed": "2026-05-13",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	},
+	"example/fun-6": {
+		"stars": 123,
+		"pushed": "2026-06-14",
+		"status": null
+	},
+	"example/fun-7": {
+		"stars": 126,
+		"pushed": "2026-07-15",
+		"status": null,
+		"screenshots": {
+			"": "shot.png"
+		}
+	}
+}
