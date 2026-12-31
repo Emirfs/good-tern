@@ -15,6 +15,9 @@ Source.folder = tern.getenv("GOOD_TERN_CATALOG")
 --- Where the list's keepers say how to add a plugin to it.
 Source.ADDING = "https://github.com/theblazehen/awesome-tern/blob/main/CONTRIBUTING.md#adding-an-entry"
 
+--- Tern's own command line.
+Source.tern = tern.getenv("TERN_EXE") or "tern"
+
 --- The kept list is read again from GitHub after this many seconds.
 Source.STALE = 3600
 

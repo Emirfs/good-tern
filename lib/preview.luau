@@ -7,6 +7,7 @@
 local Catalog = require("./catalog")
 local Manifest = require("./manifest")
 local Scene = require("./scene")
+local Source = require("./source")
 
 type Plugin = Catalog.Plugin
 
@@ -153,7 +154,7 @@ function Preview.start(plugin: Plugin, look: Scene.Look, changed: () -> ())
 		end
 	end
 
-	local exe = tern.getenv("TERN_EXE") or "tern"
+	local exe = Source.tern
 	local clone = WORK .. "/clone"
 	tern.fs.remove(WORK):next(function()
 		tern.fs.mkdir(WORK)
