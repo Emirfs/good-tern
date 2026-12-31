@@ -1,0 +1,35 @@
+# The plugins this machine has, from tests/catalog/plugins, and the question before one is removed. Nothing is
+# installed or removed here.
+#   GOOD_TERN_CATALOG=tests/catalog tern plugin test .
+size 1500 900
+plugins run plugin.good-tern.open
+plugins expect "Popular"
+type "]"
+plugins expect "At home"
+plugins expect "A plugin that is not in the list."
+wait 300
+shot list
+# One of the list: it can be updated, and is removed only after a question.
+key Enter
+plugins expect "0.6.0"
+plugins expect "Update"
+type "x"
+plugins expect "Remove Fun six?"
+wait 300
+shot ask
+type "n"
+plugins expect "Update"
+# One that is not in the list: its README comes from its folder, and there is no repository to update it from.
+key ArrowRight
+plugins expect "Read from the folder it is in."
+plugins expect "On this computer only"
+wait 300
+shot own
+key Escape
+# One that is not installed offers to be.
+key Escape
+plugins expect "Popular"
+key Enter
+plugins expect "Install"
+wait 300
+shot install
