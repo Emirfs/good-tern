@@ -48,9 +48,8 @@ function Scene.opening(manifest: Manifest.Manifest, commands: { Manifest.Command
 	return nil
 end
 
---- The script's lines. `sheets` are files with the styles of the reader's other plugins. It draws `with`, the
---- window with the plugin on, then `open`, what it opens.
-function Scene.lines(look: Look, sheets: { string }, opening: { string }?): { string }
+--- The script's lines. It draws `with`, the window with the plugin on, then `open`, what it opens.
+function Scene.lines(look: Look, opening: { string }?): { string }
 	local out: { string } = {}
 	local function add(command: string, value: any)
 		if value ~= nil and value ~= "" then
@@ -66,9 +65,6 @@ function Scene.lines(look: Look, sheets: { string }, opening: { string }?): { st
 	add("font", look.font_size)
 	add("ui-font", look.ui_font and look.ui_font ~= "" and quote(look.ui_font) or nil)
 	add("ui-font-size", look.ui_font_size)
-	for i, sheet in sheets do
-		add(`css reader-{i}`, quote(sheet))
-	end
 	table.insert(out, "wait 300")
 	table.insert(out, "shot with")
 	if opening then
@@ -79,6 +75,16 @@ function Scene.lines(look: Look, sheets: { string }, opening: { string }?): { st
 		table.insert(out, "shot open")
 	end
 	return out
+end
+
+--- The manifest of a package that holds nothing but `sheets`: the styles of the reader's other plugins, whose
+--- code has no part in a preview.
+function Scene.styles(sheets: { string }): string
+	local names = {}
+	for _, sheet in sheets do
+		table.insert(names, quote(sheet))
+	end
+	return `schema = 1\nid = "reader-styles"\nname = "Reader styles"\nversion = "1"\nwindow = "window.luau"\nstyles = [{table.concat(names, ", ")}]\n`
 end
 
 return Scene
