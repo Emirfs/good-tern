@@ -28,6 +28,8 @@ local KEPT = tern.plugin.data .. "/previews"
 local WORK = tern.plugin.data .. "/preview-work"
 -- The plugins folder of the hidden Tern.
 local LOAD = WORK .. "/plugins"
+-- Where the hidden Tern's shell starts, as its prompt is in the picture: a path that names nobody.
+local ROOT = (string.match(WORK, "^%a:") or "") .. "/"
 local SIZE = "1280x800@1"
 -- Tern takes 256 KiB of styles from one package.
 local MOST_STYLES = 250 * 1024
@@ -137,7 +139,7 @@ function Preview.start(plugin: Plugin, look: Scene.Look, changed: () -> ())
 	end
 	-- Runs a program; `next` gets what it wrote and its errors, and a failure ends the preview unless `lenient`.
 	local function run(argv: { string }, ms: number, lenient: boolean, next: (string, string) -> ())
-		local ok, err: any = pcall(tern.process.run :: any, argv, { timeout_ms = ms }, function(result: ProcessResult)
+		local ok, err: any = pcall(tern.process.run :: any, argv, { timeout_ms = ms, cwd = ROOT }, function(result: ProcessResult)
 			if result.timed_out then
 				finish("It took too long.")
 			elseif result.status ~= 0 and not lenient then
