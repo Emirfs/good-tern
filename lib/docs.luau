@@ -45,7 +45,16 @@ local function inside(folder: string, name: string): string
 	return if folder ~= "" then `{folder}/{name}` else name
 end
 
---- What is known of a plugin so far. The first call asks for the rest; `changed` runs as it arrives.
+--- Lets the next `Docs.of` ask again for a README that did not arrive.
+function Docs.retry(id: string)
+	local docs = known[id]
+	if docs and docs.settled and not docs.readme then
+		known[id] = nil
+	end
+end
+
+--- What is known of a plugin so far. The first call asks for the rest; `changed` runs as it arrives, not for what
+--- is there before the call returns.
 function Docs.of(plugin: Plugin, changed: () -> ()): Docs
 	local got = known[plugin.id]
 	if got then
@@ -54,15 +63,17 @@ function Docs.of(plugin: Plugin, changed: () -> ()): Docs
 	local docs: Docs = { settled = false, commands = {} }
 	known[plugin.id] = docs
 	local folder = plugin.path
+	local returned = false
+	local function tell()
+		if returned then
+			changed()
+		end
+	end
 
 	local function show(text: string?, from: string)
 		docs.settled = true
 		docs.readme = if text then Readme.portable(text, plugin.repo or "", from) else nil
-		if not text then
-			-- Asked for again when the page opens the next time.
-			known[plugin.id] = nil
-		end
-		changed()
+		tell()
 	end
 	file(plugin, inside(folder, "README.md"), function(text)
 		if text or folder == "" then
@@ -80,14 +91,15 @@ function Docs.of(plugin: Plugin, changed: () -> ()): Docs
 		end
 		local manifest = Manifest.parse(toml)
 		docs.manifest = manifest
-		changed()
+		tell()
 		if manifest.window then
 			file(plugin, inside(folder, manifest.window), function(source)
 				docs.commands = Manifest.commands(source or "")
-				changed()
+				tell()
 			end)
 		end
 	end)
+	returned = true
 	return docs
 end
 
