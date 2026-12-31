@@ -4,12 +4,16 @@ local Browse = require("./browse")
 local Catalog = require("./catalog")
 local Categories = require("./categories")
 local Installed = require("./installed")
+local Platforms = require("./platforms")
 
 local ui = tern.ui
 
 type Plugin = Catalog.Plugin
 
 local Parts = {}
+
+-- The system this Tern runs on.
+local HERE = tern.runtime.os
 
 --- One line of text; the whole of it is the tooltip.
 function Parts.line(text: string, token: string?): Node
@@ -19,6 +23,19 @@ end
 --- A mark for a plugin this machine has.
 function Parts.mark(): Node
 	return ui.node("icon", { key = "mark", name = "check", tone = "success", title = "Installed" })
+end
+
+--- A word for a plugin that says it does not run on this system.
+function Parts.elsewhere(plugin: Plugin): Node
+	local statement = Platforms.of(plugin.repo, plugin.path)
+	return ui.node("text", {
+		key = "elsewhere",
+		spans = { ui.span(`not on {Platforms.name(HERE)}`, "warning") },
+		wrap = "none",
+		shrink = 0,
+		title = if statement then Platforms.words(statement) else nil,
+		hidden = Platforms.runs(plugin.repo, plugin.path, HERE),
+	})
 end
 
 --- Its stars; none for a plugin that is not in the list, whose stars are not known.
@@ -62,6 +79,12 @@ function Parts.facts(plugin: Plugin, now: number, installed: Installed.Installed
 	if installed then
 		table.insert(rows, { "Installed", ui.span(if installed.linked then `linked from {installed.dir}` else installed.version, "mono") } :: { Spans })
 	end
+	local statement = Platforms.of(plugin.repo, plugin.path)
+	if statement then
+		table.insert(rows, { "Runs on", ui.span(Platforms.words(statement)) } :: { Spans })
+	elseif plugin.section ~= "" then
+		table.insert(rows, { "Runs on", ui.span("no limit named", "muted") } :: { Spans })
+	end
 	if plugin.pushed ~= "" then
 		table.insert(rows, { "Updated", ui.span(Browse.age(plugin.pushed, now)) } :: { Spans })
 	end
@@ -94,6 +117,10 @@ function Parts.about(plugin: Plugin): { Node }
 	local problem = plugin.status and STATUS[plugin.status]
 	if problem then
 		table.insert(out, ui.node("text", { key = "status", spans = { ui.span(problem, "warning") } }))
+	end
+	local statement = Platforms.of(plugin.repo, plugin.path)
+	if statement and not Platforms.runs(plugin.repo, plugin.path, HERE) then
+		table.insert(out, ui.node("text", { key = "system", spans = { ui.span(`Made for {Platforms.words(statement)}, not for {Platforms.name(HERE)}.`, "warning") } }))
 	end
 	table.insert(out, ui.node("text", { key = "about", spans = Parts.description(plugin, nil, "code") }))
 	return out
