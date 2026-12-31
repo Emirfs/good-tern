@@ -1,10 +1,14 @@
 --!strict
 -- Host half: the store's block. One list is shared by every open store; each has its own category, search,
--- order and selection.
+-- order, selection and page.
 local Browse = require("./lib/browse")
 local Catalog = require("./lib/catalog")
 local Categories = require("./lib/categories")
+local Docs = require("./lib/docs")
 local Line = require("./lib/line")
+local Page = require("./lib/page")
+local Preview = require("./lib/preview")
+local Scene = require("./lib/scene")
 local Shots = require("./lib/shots")
 local Source = require("./lib/source")
 local View = require("./lib/view")
@@ -19,7 +23,13 @@ type State = {
 	typing: boolean,
 	-- The selected plugin's id. One the category or the search leaves out gives way to the first card.
 	selected: string?,
+	-- The selected plugin's page is open, on this tab.
 	open: boolean,
+	tab: Page.Tab,
+	-- How this reader's Tern looks, from the window half.
+	look: Scene.Look,
+	-- Blob ids of the previews this pane has, by the preview itself.
+	pictures: { [Preview.Preview]: string },
 	limit: number,
 	-- By plugin id: a blob's id, false for none to show; `asked` also has those on their way.
 	shots: { [string]: string | false },
@@ -33,6 +43,8 @@ local PAGE = 30
 -- Widths in cells, the same as in style.css.
 local CATEGORIES, DETAILS, CARD = 28, 50, 30
 local WIDE, MEDIUM = 150, 84
+-- Below this a plugin's page is one column.
+local PAGE_COLUMNS = 110
 
 local plugins: { Plugin }? = nil
 local counts: { [string]: number } = {}
@@ -167,6 +179,10 @@ local function move(state: State, by: number)
 		flat = select(2, cut(shelves(state), state.limit))
 	end
 	state.selected = flat[math.min(to, #flat)].id
+	if state.open then
+		-- The page shows another plugin; the cards are not drawn.
+		return
+	end
 	local shown = cut(shelves(state), state.limit)
 	for i, shelf in shown do
 		if find(shelf.plugins, state.selected) then
@@ -182,15 +198,27 @@ local function step_category(state: State, by: number)
 	restart(state)
 end
 
+local function open(state: State, id: string, tab: Page.Tab)
+	state.selected, state.open, state.tab = id, true, tab
+	table.insert(state.ops, { "scroll", Page.TEXT, "start" })
+end
+
 local function act(state: State, name: string, value: any)
 	local plugin = selected(state)
-	if name == "pick" or name == "open" then
+	if name == "open" then
+		open(state, value, "readme")
+	elseif name == "pick" then
 		state.selected = value
-		-- Without a details column a click has to show them itself.
-		state.open = name == "open" or (size(state)) ~= "wide"
-		if state.open then
-			table.insert(state.ops, { "scroll", "main.body.details", "start" })
+		-- Without a details column a click has to open the page itself.
+		if (size(state)) ~= "wide" then
+			open(state, value, "readme")
 		end
+	elseif name == "try" and plugin then
+		-- Shows the preview, or what running one means and the button for it.
+		open(state, plugin.id, "preview")
+	elseif name == "preview" and plugin then
+		open(state, plugin.id, "preview")
+		Preview.start(plugin, state.look, render_all)
 	elseif name == "back" then
 		state.open = false
 	elseif name == "category" then
@@ -238,11 +266,50 @@ local KEYS: { [string]: (State) -> () } = {
 		end
 	end,
 	escape = function(state)
-		if state.open then
-			state.open = false
-		else
+		if state.query.text ~= "" or state.category ~= Categories.ALL then
 			reset(state)
+		else
+			-- The pane the store stands over comes back.
+			state.cx:exit(0)
 		end
+	end,
+	p = function(state)
+		act(state, "try")
+	end,
+	r = refresh,
+}
+
+local PAGE_KEYS: { [string]: (State) -> () } = {
+	escape = function(state)
+		state.open = false
+	end,
+	tab = function(state)
+		open(state, state.selected :: string, if state.tab == "readme" then "preview" else "readme")
+	end,
+	left = function(state)
+		move(state, -1)
+	end,
+	right = function(state)
+		move(state, 1)
+	end,
+	up = function(state)
+		table.insert(state.ops, { "scroll", Page.TEXT, "line-up" })
+	end,
+	down = function(state)
+		table.insert(state.ops, { "scroll", Page.TEXT, "line-down" })
+	end,
+	page_up = function(state)
+		table.insert(state.ops, { "scroll", Page.TEXT, "page-up" })
+	end,
+	page_down = function(state)
+		table.insert(state.ops, { "scroll", Page.TEXT, "page-down" })
+	end,
+	space = function(state)
+		table.insert(state.ops, { "scroll", Page.TEXT, "page-down" })
+	end,
+	p = function(state)
+		-- The first press shows what it means, the second runs it.
+		act(state, if state.tab == "preview" then "preview" else "try")
 	end,
 	c = function(state)
 		act(state, "copy")
@@ -250,13 +317,39 @@ local KEYS: { [string]: (State) -> () } = {
 	o = function(state)
 		act(state, "github")
 	end,
-	r = refresh,
 }
+
+-- The page of the selected plugin, for the view.
+local function page(state: State, plugin: Plugin, similar: { Plugin }): Page.Model
+	local preview = Preview.of(plugin, state.look)
+	if preview and preview.picture and not state.pictures[preview] then
+		state.pictures[preview] = state.cx:blob(preview.picture, "image/png")
+	end
+	return {
+		plugin = plugin,
+		similar = similar,
+		docs = Docs.of(plugin, render_all),
+		tab = state.tab,
+		narrow = state.cx.cols < PAGE_COLUMNS,
+		shot = state.shots[plugin.id],
+		preview = preview,
+		picture = if preview then state.pictures[preview] else nil,
+		busy = Preview.busy(),
+		now = os.time(),
+	}
+end
+
+-- The look the window half sent, as JSON; Tern's own when there is none.
+local function look(text: any): Scene.Look
+	local ok, value = pcall(tern.json.decode, if type(text) == "string" then text else "{}")
+	return if ok and type(value) == "table" then value else {}
+end
 
 tern.block.define("store", {
 	font = "sans",
 
-	init = function(cx: BlockCx, _args: { string }, saved: any): State
+	-- `args[1]` is how the reader's Tern looks (window.luau).
+	init = function(cx: BlockCx, args: { string }, saved: any): State
 		local s = if type(saved) == "table" then saved else {}
 		local state: State = {
 			cx = cx,
@@ -266,6 +359,9 @@ tern.block.define("store", {
 			typing = false,
 			selected = if type(s.selected) == "string" then s.selected else nil,
 			open = false,
+			tab = "readme",
+			look = look(args[1]),
+			pictures = {},
 			limit = PAGE,
 			shots = {},
 			asked = {},
@@ -310,13 +406,14 @@ tern.block.define("store", {
 				ask(state, each)
 			end
 		end
-		if plugin and (kind == "wide" or state.open) then
+		if plugin and kind == "wide" then
 			ask(state, plugin)
 		end
 		if #state.ops > 0 then
 			cx:frame(state.ops)
 			state.ops = {}
 		end
+		local similar = if plugin then Browse.similar(plugins or {}, plugin, 4) else {}
 		return View.draw({
 			size = kind :: View.Size,
 			columns = columns,
@@ -331,8 +428,8 @@ tern.block.define("store", {
 			loading = loading,
 			error = problem,
 			selected = plugin,
-			similar = if plugin then Browse.similar(plugins or {}, plugin, 4) else {},
-			open = state.open,
+			similar = similar,
+			page = if plugin and state.open then page(state, plugin, similar) else nil,
 			shots = state.shots,
 			now = os.time(),
 		})
@@ -345,6 +442,8 @@ tern.block.define("store", {
 			restart(state)
 		elseif ev.ev == "action" and ev.act then
 			act(state, ev.act, ev.value)
+		elseif ev.ev == "select" and (ev.value == "readme" or ev.value == "preview") then
+			state.tab = ev.value
 		elseif ev.ev == "focus" then
 			state.typing = ev.id == View.SEARCH
 		elseif ev.ev == "change" and ev.id == "main.head.sort" then
@@ -378,7 +477,11 @@ tern.block.define("store", {
 		if key.ctrl or key.alt or key.meta then
 			return false
 		end
-		local run = KEYS[key.name] or (key.text and KEYS[key.text])
+		local keys = if state.open then PAGE_KEYS else KEYS
+		local run: ((State) -> ())? = keys[key.name]
+		if not run and key.text then
+			run = keys[key.text]
+		end
 		if not run then
 			return false
 		end

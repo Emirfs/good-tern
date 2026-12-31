@@ -4,6 +4,8 @@ local Browse = require("./browse")
 local Catalog = require("./catalog")
 local Categories = require("./categories")
 local Line = require("./line")
+local Page = require("./page")
+local Parts = require("./parts")
 
 local ui = tern.ui
 
@@ -31,27 +33,14 @@ export type Model = {
 	error: string?,
 	selected: Plugin?,
 	similar: { Plugin },
-	--- The details stand in the list's place, in a pane without room for both.
-	open: boolean,
+	--- A plugin's page in the cards' place.
+	page: Page.Model?,
 	--- Blob ids of the screenshots that arrived, by plugin id; false for one that will not.
 	shots: { [string]: string | false },
 	now: number,
 }
 
 View.SEARCH = "main.head.search"
-
-local function clip(text: string, token: string?): Node
-	return ui.node("text", { spans = { ui.span(text, token) }, lines = 1, title = text })
-end
-
--- A description with its code marked; plain on a card, where a chip would stand out more than the name.
-local function description(plugin: Plugin, token: string?, code: string?): { Span }
-	local spans = {}
-	for _, run in Browse.runs(plugin.description) do
-		table.insert(spans, ui.span(run.text, if run.code then code else token))
-	end
-	return spans
-end
 
 local function category_title(id: string): string
 	local category = Categories.get(id)
@@ -121,23 +110,6 @@ local function categories(m: Model): Node
 	return ui.node("scroll", { key = "categories", role = "gt.categories" }, rows)
 end
 
--- A screenshot, or the category's icon on a plain tile. `click` nil leaves the click to Tern, which zooms.
-local function picture(m: Model, plugin: Plugin, role: string, click: string?): Node
-	local blob = m.shots[plugin.id]
-	if blob then
-		return ui.node("image", {
-			key = "shot",
-			role = role,
-			blob = blob,
-			alt = `{plugin.name}, screenshot`,
-			actions = if click then { click = click } else nil,
-		})
-	end
-	return ui.node("row", { key = "tile", role = role .. ".tile" }, {
-		ui.node("icon", { name = Categories.of(plugin.section).icon, tone = "muted" }),
-	})
-end
-
 local function card(m: Model, plugin: Plugin): Node
 	local pick = `pick={plugin.id}`
 	return ui.node("col", {
@@ -147,12 +119,12 @@ local function card(m: Model, plugin: Plugin): Node
 		aria = plugin.name,
 		actions = { click = pick, dblclick = `open={plugin.id}` },
 	}, {
-		picture(m, plugin, "gt.thumb", pick),
+		Parts.picture(plugin, m.shots[plugin.id], "gt.thumb", pick),
 		ui.node("row", { gap = "sm", justify = "between" }, {
-			clip(plugin.name, "strong"),
-			ui.node("text", { spans = { ui.span(`★ {plugin.stars}`, "muted mono") }, wrap = "none", shrink = 0 }),
+			Parts.line(plugin.name, "strong"),
+			Parts.stars(plugin),
 		}),
-		ui.node("text", { spans = description(plugin, "muted", "muted"), lines = 2, role = "gt.about" }),
+		ui.node("text", { spans = Parts.description(plugin, "muted", "muted"), lines = 2, role = "gt.about" }),
 	})
 end
 
@@ -184,62 +156,20 @@ local function list(m: Model): Node
 	return ui.node("scroll", { key = "list", role = "gt.list", grow = 1 }, children)
 end
 
-local function facts(m: Model, plugin: Plugin): Node
-	local rows: { { Spans } } = {
-		{ "Does", ui.span(Categories.of(plugin.section).title) },
-		{ "Stars", ui.span(tostring(plugin.stars), "mono") },
-	}
-	if plugin.pushed ~= "" then
-		table.insert(rows, { "Updated", ui.span(Browse.age(plugin.pushed, m.now)) } :: { Spans })
-	end
-	table.insert(rows, { "Source", ui.span(Catalog.source(plugin), "mono") } :: { Spans })
-	-- A new node for each plugin: one that is only given new rows keeps the old rows' widths.
-	local node = ui.kv(rows)
-	local p: { [string]: any } = node.p or {}
-	p.key = `facts-{plugin.id}`
-	node.p = p
-	return node
-end
-
-local STATUS = {
-	archived = "Archived: its owner no longer works on it.",
-	inactive = "No push in six months.",
-	unavailable = "Its repository is gone.",
-}
-
+-- The selected plugin beside the cards, where there is room; its page has the rest.
 local function details(m: Model, plugin: Plugin): Node
-	local children: { Node } = {}
-	if m.open and m.size ~= "wide" then
-		table.insert(children, ui.node("row", { key = "back" }, {
-			ui.button("Plugins", { icon = "arrow-left", variant = "quiet", keys = { "escape" }, actions = { click = "back" } }),
-		}))
-	end
-	table.insert(children, ui.node("col", { key = "title", gap = "xs" }, {
-		ui.node("text", { spans = { ui.span(plugin.name) }, role = "gt.name" }),
-		ui.node("text", { spans = { ui.span(plugin.repo or "", "muted") } }),
-	}))
-	local problem = plugin.status and STATUS[plugin.status]
-	if problem then
-		table.insert(children, ui.node("text", { key = "status", spans = { ui.span(problem, "warning") } }))
-	end
-	table.insert(children, ui.node("text", { key = "about", spans = description(plugin, nil, "code") }))
+	local children = Parts.about(plugin)
 	table.insert(children, ui.node("row", { key = "actions", gap = "sm", wrap = true }, {
-		ui.button("Copy install command", { icon = "copy", variant = "primary", keys = { "c" }, actions = { click = "copy" } }),
-		ui.button("GitHub", { icon = "globe", keys = { "o" }, actions = { click = "github" } }),
+		ui.button("Read more", { variant = "primary", keys = { "enter" }, actions = { click = `open={plugin.id}` } }),
+		ui.button("See it in your Tern", { icon = "image", keys = { "p" }, actions = { click = "try" } }),
 	}))
-	table.insert(children, picture(m, plugin, "gt.shot"))
-	table.insert(children, facts(m, plugin))
-	if #m.similar > 0 then
-		local rows = { ui.node("text", { key = "head", spans = { ui.span("Similar", "strong") } }) }
-		for _, other in m.similar do
-			table.insert(rows, ui.node("row", { key = other.id, role = "gt.similar", gap = "sm", justify = "between", actions = { click = `open={other.id}` } }, {
-				ui.node("text", { spans = { ui.span(other.name) }, lines = 1, grow = 1 }),
-				ui.node("text", { spans = { ui.span(`★ {other.stars}`, "muted mono") }, wrap = "none", shrink = 0 }),
-			}))
-		end
-		table.insert(children, ui.node("col", { key = "similar", role = "gt.similars", gap = "none" }, rows))
-	end
-	return ui.node("scroll", { key = "details", role = if m.size == "wide" then "gt.details" else "gt.details.alone", gap = "lg" }, children)
+	table.insert(children, Parts.picture(plugin, m.shots[plugin.id], "gt.shot"))
+	table.insert(children, Parts.facts(plugin, m.now, {}))
+	table.insert(children, Parts.similar(m.similar))
+	return ui.node("scroll", { key = "details", role = "gt.details" }, {
+		-- The key names the plugin, so another one comes in anew.
+		ui.node("col", { key = plugin.id, role = "gt.fresh", gap = "lg" }, children),
+	})
 end
 
 local function body(m: Model): Node
@@ -249,17 +179,14 @@ local function body(m: Model): Node
 				ui.button("Try again", { variant = "primary", keys = { "r" }, actions = { click = "refresh" } }),
 			})
 		end
-		return ui.node("skeleton", { key = "waiting", variant = "card", grow = 1 })
+		return ui.node("skeleton", { key = "waiting", shape = "card", rows = 6 })
 	end
 	local columns: { Node } = {}
 	if m.size ~= "narrow" then
 		table.insert(columns, categories(m))
 	end
-	local alone = m.open and m.size ~= "wide" and m.selected ~= nil
-	if not alone then
-		table.insert(columns, list(m))
-	end
-	if m.selected and (alone or m.size == "wide") then
+	table.insert(columns, list(m))
+	if m.selected and m.size == "wide" then
 		table.insert(columns, details(m, m.selected))
 	end
 	return ui.node("row", { key = "body", role = "gt.body", align = "stretch", gap = "lg" }, columns)
@@ -267,11 +194,13 @@ end
 
 local function legend(m: Model): Node
 	local spans: { any } = {}
-	for _, pair in {
-		{ "arrows", "move" }, { "enter", "details" }, { "/", "search" }, { "[ ]", "category" }, { "o", "GitHub" }, { "r", "refresh" },
-	} do
+	local keys: { { string } } =
+		if m.page
+			then { { "tab", "README or preview" }, { "left", "" }, { "right", "other plugins" }, { "up", "" }, { "down", "scroll" }, { "escape", "back" } }
+			else { { "arrows", "move" }, { "enter", "read more" }, { "/", "search" }, { "[ ]", "category" }, { "r", "refresh" }, { "escape", "close" } }
+	for _, pair in keys do
 		table.insert(spans, ui.span(pair[1], "key"))
-		table.insert(spans, ui.span(` {pair[2]}   `, "muted"))
+		table.insert(spans, ui.span(if pair[2] == "" then " " else ` {pair[2]}   `, "muted"))
 	end
 	if m.plugins and m.error then
 		table.insert(spans, ui.span("Offline: this is the last list that arrived.", "warning"))
@@ -280,6 +209,9 @@ local function legend(m: Model): Node
 end
 
 function View.draw(m: Model): BlockView
+	if m.page then
+		return { main = ui.col({ Page.draw(m.page) }), dock = ui.col({ legend(m) }) }
+	end
 	return { main = ui.col({ head(m), body(m) }), dock = ui.col({ legend(m) }) }
 end
 
