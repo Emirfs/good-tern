@@ -222,12 +222,15 @@ local function ask(state: State, plugin: Plugin)
 		return
 	end
 	state.asked[plugin.id] = true
+	-- The view asks: what is there at once is in the view it draws next, and needs no other.
+	local drawing = true
 	Shots.get(plugin, function(bytes: string?, mime: string?)
 		state.shots[plugin.id] = if bytes and mime then state.cx:blob(bytes, mime) else false
-		if panes[state.cx.pane] == state then
+		if not drawing and panes[state.cx.pane] == state then
 			state.cx:render()
 		end
 	end)
+	drawing = false
 end
 
 -- Another category, search or order: back to the first cards.
@@ -249,6 +252,7 @@ end
 local function open(state: State, id: string, tab: Page.Tab)
 	state.selected, state.open, state.tab, state.asking = id, true, tab, false
 	Changes.clear()
+	Docs.retry(id)
 	table.insert(state.ops, { "scroll", Page.TEXT, "start" })
 end
 
