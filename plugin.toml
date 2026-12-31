@@ -1,0 +1,15 @@
+schema = 1
+id = "good-tern"
+name = "Good Tern"
+version = "0.1.0"
+description = "A plugin store: browse the community's Awesome Tern list by what a plugin does for you."
+icon = "package"
+host = "host.luau"
+window = "window.luau"
+styles = ["style.css"]
+
+[[blocks]]
+id = "store"
+title = "Good Tern"
+icon = "package"
+palette = false
