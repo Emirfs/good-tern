@@ -1,0 +1,11 @@
+# The arrows move over the cards: one, then a row of three.
+#   GOOD_TERN_CATALOG=tests/catalog tern plugin test .
+size 1500 900
+plugins run plugin.good-tern.open
+plugins expect "example/fun-7"
+key ArrowRight
+plugins expect "example/fun-6"
+key ArrowDown
+plugins expect "example/fun-3"
+wait 300
+shot moved
