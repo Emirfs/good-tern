@@ -22,6 +22,7 @@ end
 check.eq(Categories.of("Worktrees").id, "run", "a section's category")
 check.eq(Categories.of("Something new").id, "more", "a section no category names")
 check.eq(Categories.ids()[1], Categories.ALL, "everything comes first")
+check.eq(Categories.title("installed"), "Installed", "a category that is no part of the list")
 check.eq(Categories.get("limits") and (Categories.get("limits") :: any).title, "Track limits", "a category by its id")
 
 -- Filter

@@ -6,8 +6,9 @@ local Categories = {}
 export type Category = { id: string, title: string, icon: string, sections: { string } }
 export type Group = { title: string, categories: { Category } }
 
---- The category that shows everything.
+--- The category that shows everything, and the one of the plugins this machine has.
 Categories.ALL = "all"
+Categories.INSTALLED = "installed"
 
 Categories.groups = {
 	{
@@ -56,14 +57,20 @@ function Categories.of(section: string): Category
 	return by_section[section] or by_id.more
 end
 
---- The category with this id; nil for `ALL` and for an id there is none of.
+--- The category with this id; nil for `ALL`, `INSTALLED` and an id there is none of.
 function Categories.get(id: string): Category?
 	return by_id[id]
 end
 
---- Every id in the order the store shows them, `ALL` first.
+--- What a category is called.
+function Categories.title(id: string): string
+	local category = by_id[id]
+	return if category then category.title elseif id == Categories.INSTALLED then "Installed" else "All plugins"
+end
+
+--- Every id in the order the store shows them.
 function Categories.ids(): { string }
-	local out = { Categories.ALL }
+	local out = { Categories.ALL, Categories.INSTALLED }
 	for _, group in Categories.groups do
 		for _, category in group.categories do
 			table.insert(out, category.id)
