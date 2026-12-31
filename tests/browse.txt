@@ -1,0 +1,36 @@
+# The store over the made-up list in tests/catalog, in a pane with room for three columns:
+#   GOOD_TERN_CATALOG=tests/catalog tern plugin test .
+size 1500 900
+plugins run plugin.good-tern.open
+plugins expect "Popular"
+plugins expect "Recently updated"
+plugins expect "Copy install command"
+wait 800
+shot front
+# A category, by key.
+type "]"
+plugins expect "Watch agents"
+type "]"
+type "]"
+plugins expect "example/usage-7"
+shot category
+# A search, then its keys and what it does not find.
+key Escape
+type "/"
+type "git"
+plugins expect "found"
+shot search
+type "zzz"
+plugins expect "No plugin matches"
+shot nothing
+key Escape
+plugins expect "Popular"
+# The arrows move over the cards: one, then a row of three.
+key Enter
+plugins expect "example/fun-7"
+key ArrowRight
+plugins expect "example/fun-6"
+key ArrowDown
+plugins expect "example/fun-3"
+wait 300
+shot moved
