@@ -1,0 +1,5 @@
+schema = 1
+id = "fun-six"
+name = "Fun six"
+version = "0.6.0"
+description = "Installed from the list."
