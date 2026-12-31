@@ -3,6 +3,7 @@
 local Browse = require("./browse")
 local Catalog = require("./catalog")
 local Categories = require("./categories")
+local Installed = require("./installed")
 local Line = require("./line")
 local Page = require("./page")
 local Parts = require("./parts")
@@ -22,6 +23,8 @@ export type Model = {
 	--- nil until the first list arrives.
 	plugins: { Plugin }?,
 	counts: { [string]: number },
+	--- What this machine has, by plugin id.
+	installed: { [string]: Installed.Installed },
 	--- What the category, the search and the order leave, and how many that is in all.
 	shelves: { Browse.Shelf },
 	total: number,
@@ -41,11 +44,6 @@ export type Model = {
 }
 
 View.SEARCH = "main.head.search"
-
-local function category_title(id: string): string
-	local category = Categories.get(id)
-	return if category then category.title else "All plugins"
-end
 
 -- The head: the search field, the order and a refresh; the categories too where they have no column.
 local function head(m: Model): Node
@@ -67,7 +65,7 @@ local function head(m: Model): Node
 	if m.size == "narrow" then
 		local options = {}
 		for _, id in Categories.ids() do
-			table.insert(options, { value = id, label = category_title(id), detail = tostring(m.counts[id] or 0) })
+			table.insert(options, { value = id, label = Categories.title(id), detail = tostring(m.counts[id] or 0) })
 		end
 		table.insert(row, ui.node("select", { key = "category", variant = "quiet", value = m.category, options = options, aria = "Category" }))
 	end
@@ -109,7 +107,10 @@ local function category_row(m: Model, id: string, title: string, icon: string): 
 end
 
 local function categories(m: Model): Node
-	local rows = { category_row(m, Categories.ALL, category_title(Categories.ALL), "grid") }
+	local rows = {
+		category_row(m, Categories.ALL, Categories.title(Categories.ALL), "grid"),
+		category_row(m, Categories.INSTALLED, Categories.title(Categories.INSTALLED), "download"),
+	}
 	for _, group in Categories.groups do
 		table.insert(rows, ui.node("text", { key = `group-{group.title}`, role = "gt.group", spans = { ui.span(group.title, "muted") } }))
 		for _, category in group.categories do
@@ -131,6 +132,7 @@ local function card(m: Model, plugin: Plugin): Node
 		Parts.picture(plugin, m.shots[plugin.id], "gt.thumb", pick),
 		ui.node("row", { gap = "sm", justify = "between" }, {
 			Parts.line(plugin.name, "strong"),
+			if m.installed[plugin.id] then Parts.mark() else ui.node("row", { key = "mark", hidden = true }, {}),
 			Parts.stars(plugin),
 		}),
 		ui.node("text", { spans = Parts.description(plugin, "muted", "muted"), lines = 2, role = "gt.about" }),
@@ -143,8 +145,8 @@ local function list(m: Model): Node
 		table.insert(children, ui.node("empty", {
 			key = "none",
 			icon = "search",
-			title = "No plugin matches",
-			text = if m.category == Categories.ALL then "Try fewer or other words." else `Nothing in {category_title(m.category)}.`,
+			title = if m.category == Categories.INSTALLED and m.query.text == "" then "No plugin is installed" else "No plugin matches",
+			text = if m.category == Categories.ALL then "Try fewer or other words." else `Nothing in {Categories.title(m.category)}.`,
 		}, {
 			ui.button("Show all plugins", { keys = { "escape" }, actions = { click = "reset" } }),
 		}))
@@ -173,7 +175,7 @@ local function details(m: Model, plugin: Plugin): Node
 		ui.button("See it in your Tern", { icon = "image", keys = { "p" }, actions = { click = "try" } }),
 	}))
 	table.insert(children, Parts.picture(plugin, m.shots[plugin.id], "gt.shot"))
-	table.insert(children, Parts.facts(plugin, m.now, {}))
+	table.insert(children, Parts.facts(plugin, m.now, m.installed[plugin.id], {}))
 	table.insert(children, Parts.similar(m.similar))
 	return ui.node("scroll", { key = "details", role = "gt.details" }, {
 		-- The key names the plugin, so another one comes in anew.
