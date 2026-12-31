@@ -1,7 +1,9 @@
 --!strict
 -- Draws one plugin's page: what it is and brings, beside its README or its preview. Keeps no state.
 local Catalog = require("./catalog")
+local Changes = require("./changes")
 local Docs = require("./docs")
+local Installed = require("./installed")
 local Parts = require("./parts")
 local Preview = require("./preview")
 
@@ -17,6 +19,11 @@ export type Model = {
 	plugin: Plugin,
 	similar: { Plugin },
 	docs: Docs.Docs,
+	installed: Installed.Installed?,
+	--- What is under way or went wrong, for this plugin or another.
+	change: Changes.Change?,
+	--- The question before a removal is open.
+	asking: boolean,
 	tab: Tab,
 	--- One column instead of two.
 	narrow: boolean,
@@ -70,6 +77,57 @@ local function brings(docs: Docs.Docs): Node
 	})
 end
 
+local DOING = { install = "Installing", update = "Updating", remove = "Removing", unlink = "Unlinking" }
+
+-- Installing, updating and removing: buttons, the question before a removal, what is under way and what failed.
+local function actions(m: Model): Node
+	local change = m.change
+	local mine = change ~= nil and change.plugin == m.plugin.id
+	local running = change ~= nil and change.why == nil
+	local wait: (boolean | string) = if running and change then `{DOING[change.verb]} {change.name}` else false
+	local has = m.installed
+	local rows: { Node } = {}
+
+	if m.asking and has and not running then
+		return ui.node("col", { key = "actions", role = "gt.ask", gap = "sm" }, {
+			ui.node("text", {
+				spans = {
+					ui.span(if has.linked then `Unlink {has.name}?` else `Remove {has.name}?`, "strong"),
+					ui.span(if has.linked then " Its folder stays where it is." else " Its files go; what it saved stays.", "muted"),
+				},
+			}),
+			ui.node("row", { gap = "sm" }, {
+				ui.button(if has.linked then "Unlink" else "Remove", { variant = "danger", keys = { "y" }, actions = { click = "remove" } }),
+				ui.button("Keep it", { keys = { "n" }, actions = { click = "keep" } }),
+			}),
+		})
+	end
+
+	local first: { Node } = {}
+	if running and mine and change then
+		table.insert(first, ui.button(`{DOING[change.verb]}…`, { busy = true }))
+	elseif has and has.id == tern.plugin.id then
+		table.insert(first, ui.badge("This store", "muted"))
+	elseif has then
+		table.insert(first, ui.badge(if has.linked then "Linked" else "Installed", "success"))
+		if not has.linked and m.plugin.repo then
+			table.insert(first, ui.button("Update", { icon = "refresh", keys = { "u" }, disabled = wait, title = "Installs what its repository has now", actions = { click = "update" } }))
+		end
+		table.insert(first, ui.button(if has.linked then "Unlink" else "Remove", { variant = "quiet", keys = { "x" }, disabled = wait, actions = { click = "ask" } }))
+	else
+		table.insert(first, ui.button("Install", { icon = "download", variant = "primary", keys = { "i" }, disabled = wait, title = "Its code then runs in your Tern, with your rights", actions = { click = "install" } }))
+	end
+	if m.plugin.repo then
+		table.insert(first, ui.button("GitHub", { icon = "globe", keys = { "o" }, actions = { click = "github" } }))
+		table.insert(first, ui.button("", { icon = "copy", variant = "quiet", title = "Copy the install command (c)", actions = { click = "copy" } }))
+	end
+	table.insert(rows, ui.node("row", { key = "buttons", gap = "sm", wrap = true }, first))
+	if mine and change and change.why then
+		table.insert(rows, ui.node("text", { key = "why", spans = { ui.span("That did not work. ", "error"), ui.span(change.why, "muted") } }))
+	end
+	return ui.node("col", { key = "actions", gap = "sm" }, rows)
+end
+
 -- What it is and what to do with it.
 local function intro(m: Model): { Node }
 	local children: { Node } = {
@@ -80,10 +138,7 @@ local function intro(m: Model): { Node }
 	for _, node in Parts.about(m.plugin) do
 		table.insert(children, node)
 	end
-	table.insert(children, ui.node("row", { key = "actions", gap = "sm", wrap = true }, {
-		ui.button("Copy install command", { icon = "copy", variant = "primary", keys = { "c" }, actions = { click = "copy" } }),
-		ui.button("GitHub", { icon = "globe", keys = { "o" }, actions = { click = "github" } }),
-	}))
+	table.insert(children, actions(m))
 	table.insert(children, brings(m.docs))
 	return children
 end
@@ -97,7 +152,7 @@ local function more_about(m: Model): { Node }
 	if manifest and manifest.min_tern then
 		table.insert(more, { "Needs", ui.span(`Tern {manifest.min_tern} or later`) } :: { Spans })
 	end
-	return { Parts.facts(m.plugin, m.now, more), Parts.similar(m.similar) }
+	return { Parts.facts(m.plugin, m.now, m.installed, more), Parts.similar(m.similar) }
 end
 
 local function readme(m: Model): Node
@@ -109,8 +164,8 @@ local function readme(m: Model): Node
 		node.p = p
 		return node
 	elseif m.docs.settled then
-		return ui.node("empty", { key = "none", icon = "inbox", title = "No README arrived", text = "The plugin has none, or GitHub did not answer." }, {
-			ui.button("Open on GitHub", { keys = { "o" }, actions = { click = "github" } }),
+		return ui.node("empty", { key = "none", icon = "inbox", title = "No README arrived", text = if m.plugin.repo then "The plugin has none, or GitHub did not answer." else "The plugin has none." }, {
+			ui.button("Open on GitHub", { keys = { "o" }, hidden = m.plugin.repo == nil, actions = { click = "github" } }),
 		})
 	end
 	return ui.node("skeleton", { key = "waiting", shape = "lines", rows = 8 })
@@ -164,7 +219,10 @@ function Page.draw(m: Model): Node
 	local tabs = ui.node("tabs", {
 		key = "tabs",
 		active = m.tab,
-		items = { { id = "readme", label = "README" }, { id = "preview", label = "In your Tern" } },
+		-- A preview starts from a repository.
+		items = if m.plugin.repo
+			then { { id = "readme", label = "README" }, { id = "preview", label = "In your Tern" } }
+			else { { id = "readme", label = "README" } },
 	})
 	local content = if m.tab == "readme" then readme(m) else preview(m)
 	-- The key names the plugin and the tab, so another one comes in anew and starts at its top.
