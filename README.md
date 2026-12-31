@@ -13,6 +13,12 @@ screenshot first.
 
 In development: it does not install plugins yet; it copies the command that does.
 
+## Add your plugin
+
+The store shows [Awesome Tern](https://github.com/theblazehen/awesome-tern), so a plugin is added there: **Add your
+plugin** (`a`) opens [its steps](https://github.com/theblazehen/awesome-tern/blob/main/CONTRIBUTING.md#adding-an-entry).
+Once the list has it, it shows up here by itself.
+
 ## What it reads
 
 The list and its star counts come from Awesome Tern on GitHub, and each screenshot from the address the list
