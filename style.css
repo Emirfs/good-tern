@@ -124,9 +124,12 @@
 	}
 
 	/* ---------- a plugin's page */
+	/* The page is the only thing in the pane, and Tern lets that grow with its content: its columns would then have
+	   nothing to scroll. */
 	[data-role='gt.page'] {
-		flex: 1 1 0;
-		min-height: 0;
+		flex: 1 1 0 !important;
+		height: 0;
+		min-height: 0 !important;
 	}
 	[data-role='gt.aside'] {
 		flex: none;
