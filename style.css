@@ -122,4 +122,30 @@
 	[data-role='gt.similar']:hover {
 		background: var(--fill-2);
 	}
+
+	/* ---------- a plugin's page */
+	[data-role='gt.page'] {
+		flex: 1 1 0;
+		min-height: 0;
+	}
+	[data-role='gt.aside'] {
+		flex: none;
+		width: calc(44 * var(--sf-cw));
+	}
+	[data-role='gt.reading'] {
+		flex: 1 1 0;
+		min-width: 0;
+		min-height: 0;
+	}
+	[data-role='gt.text'] {
+		flex: 1 1 0;
+		min-height: 0;
+	}
+	[data-role='gt.readme'] {
+		max-width: 860px;
+		padding-bottom: 32px;
+	}
+	[data-role='gt.working'] {
+		padding-top: 80px;
+	}
 }
