@@ -8,6 +8,13 @@
 		flex: none;
 	}
 
+	/* Ends a row that wraps. Tern hides a row with nothing in it. */
+	[data-role='gt.break'] {
+		display: flex !important;
+		flex: 0 0 100%;
+		height: 0;
+	}
+
 	/* Three columns that scroll on their own under a head that stays. */
 	[data-role='gt.body'] {
 		flex: 1 1 0;

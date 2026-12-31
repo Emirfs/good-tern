@@ -7,6 +7,7 @@ local Installed = require("./installed")
 local Line = require("./line")
 local Page = require("./page")
 local Parts = require("./parts")
+local Platforms = require("./platforms")
 
 local ui = tern.ui
 
@@ -31,6 +32,8 @@ export type Model = {
 	more: number,
 	category: string,
 	sort: Browse.Sort,
+	--- Only plugins for this system, or `Platforms.ANY`.
+	system: string,
 	query: Line.Line,
 	loading: boolean,
 	error: string?,
@@ -62,7 +65,20 @@ local function head(m: Model): Node
 			max = { w = "72ch" },
 		}),
 	}
+	local refresh = ui.button("", { key = "refresh", icon = "refresh", variant = "quiet", busy = m.loading, title = "Refresh (r)", actions = { click = "refresh" } })
+	-- Only its icon where the row is short.
+	local add = ui.button(if m.size == "narrow" then "" else "Add your plugin", {
+		key = "add",
+		icon = "plus",
+		keys = if m.size == "narrow" then nil else { "a" },
+		title = "Add your plugin to Awesome Tern, the list this store shows (a)",
+		actions = { click = "add" },
+	})
 	if m.size == "narrow" then
+		-- The menus are a row of their own, under the search.
+		table.insert(row, refresh)
+		table.insert(row, add)
+		table.insert(row, ui.node("row", { key = "break", role = "gt.break" }, {}))
 		local options = {}
 		for _, id in Categories.ids() do
 			table.insert(options, { value = id, label = Categories.title(id), detail = tostring(m.counts[id] or 0) })
@@ -80,16 +96,17 @@ local function head(m: Model): Node
 			{ value = "name", label = "Name" },
 		},
 	}))
-	table.insert(row, ui.button("", { key = "refresh", icon = "refresh", variant = "quiet", busy = m.loading, title = "Refresh (r)", actions = { click = "refresh" } }))
-	-- At the row's far end; only its icon where the row is short.
-	table.insert(row, ui.node("row", { key = "gap", grow = 1, hidden = m.size == "narrow" }, {}))
-	table.insert(row, ui.button(if m.size == "narrow" then "" else "Add your plugin", {
-		key = "add",
-		icon = "plus",
-		keys = if m.size == "narrow" then nil else { "a" },
-		title = "Add your plugin to Awesome Tern, the list this store shows (a)",
-		actions = { click = "add" },
-	}))
+	local systems = {}
+	for _, id in Platforms.choices do
+		table.insert(systems, { value = id, label = Platforms.name(id) })
+	end
+	table.insert(row, ui.node("select", { key = "system", variant = "quiet", value = m.system, options = systems, aria = "System", title = "Leaves out plugins that say they do not run on it (s)" }))
+	if m.size ~= "narrow" then
+		table.insert(row, refresh)
+		-- At the row's far end.
+		table.insert(row, ui.node("row", { key = "gap", grow = 1 }, {}))
+		table.insert(row, add)
+	end
 	return ui.node("row", { key = "head", role = "gt.head", gap = "md", wrap = m.size == "narrow" }, row)
 end
 
@@ -133,6 +150,7 @@ local function card(m: Model, plugin: Plugin): Node
 		ui.node("row", { gap = "sm", justify = "between" }, {
 			Parts.line(plugin.name, "strong"),
 			if m.installed[plugin.id] then Parts.mark() else ui.node("row", { key = "mark", hidden = true }, {}),
+			Parts.elsewhere(plugin),
 			Parts.stars(plugin),
 		}),
 		ui.node("text", { spans = Parts.description(plugin, "muted", "muted"), lines = 2, role = "gt.about" }),
@@ -146,7 +164,7 @@ local function list(m: Model): Node
 			key = "none",
 			icon = "search",
 			title = if m.category == Categories.INSTALLED and m.query.text == "" then "No plugin is installed" else "No plugin matches",
-			text = if m.category == Categories.ALL then "Try fewer or other words." else `Nothing in {Categories.title(m.category)}.`,
+			text = if m.category == Categories.ALL then (if m.system == Platforms.ANY then "Try fewer or other words." else `Only plugins for {Platforms.name(m.system)} are shown. Try other words or another system.`) else `Nothing in {Categories.title(m.category)}{if m.system ~= Platforms.ANY then ` for {Platforms.name(m.system)}` else ""}.`,
 		}, {
 			ui.button("Show all plugins", { keys = { "escape" }, actions = { click = "reset" } }),
 		}))
@@ -208,7 +226,7 @@ local function legend(m: Model): Node
 	local keys: { { string } } =
 		if m.page
 			then { { "tab", "README or preview" }, { "left", "" }, { "right", "other plugins" }, { "up", "" }, { "down", "scroll" }, { "escape", "back" } }
-			else { { "arrows", "move" }, { "enter", "read more" }, { "/", "search" }, { "[ ]", "category" }, { "r", "refresh" }, { "escape", "close" } }
+			else { { "arrows", "move" }, { "enter", "read more" }, { "/", "search" }, { "[ ]", "category" }, { "s", "system" }, { "r", "refresh" }, { "escape", "close" } }
 	for _, pair in keys do
 		table.insert(spans, ui.span(pair[1], "key"))
 		table.insert(spans, ui.span(if pair[2] == "" then " " else ` {pair[2]}   `, "muted"))

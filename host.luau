@@ -10,6 +10,7 @@ local Installed = require("./lib/installed")
 local Line = require("./lib/line")
 local Origin = require("./lib/origin")
 local Page = require("./lib/page")
+local Platforms = require("./lib/platforms")
 local Preview = require("./lib/preview")
 local Scene = require("./lib/scene")
 local Shots = require("./lib/shots")
@@ -52,10 +53,18 @@ local WIDE, MEDIUM = 150, 84
 local PAGE_COLUMNS = 110
 
 local plugins: { Plugin }? = nil
-local counts: { [string]: number } = {}
+-- What each system leaves of the list, with its counts; made when first asked for.
+local cuts: { [string]: { plugins: { Plugin }, counts: { [string]: number } } } = {}
+-- The system the store shows plugins for. Every store shares it, and it is kept.
+local SYSTEM = "system"
+local system: string = Platforms.ANY
+if table.find(Platforms.choices, tern.kv.get(SYSTEM)) then
+	system = tern.kv.get(SYSTEM)
+end
 -- What this machine has: by the id of the plugin in the list, and those the list does not have.
 local installed: { [string]: Installed.Installed } = {}
 local own: { Plugin } = {}
+local installed_count = 0
 local loading = false
 local problem: string? = nil
 local panes: { [number]: State } = {}
@@ -75,8 +84,7 @@ local function match()
 			by_source[Origin.key(plugin.repo, plugin.path)] = plugin
 		end
 	end
-	installed, own = {}, {}
-	local count = 0
+	installed, own, installed_count = {}, {}, 0
 	for _, each in Installed.list() do
 		local plugin = if each.repo then by_source[Origin.key(each.repo, each.path)] else nil
 		if not plugin then
@@ -96,13 +104,32 @@ local function match()
 			plugin = made
 		end
 		installed[(plugin :: Plugin).id] = each
-		count += 1
+		installed_count += 1
 	end
-	counts[Categories.INSTALLED] = count
+	cuts = {}
+end
+
+-- The list without the plugins that say they do not run on the chosen system, and its counts.
+local function offered(): ({ Plugin }, { [string]: number })
+	local kept = cuts[system]
+	if not kept then
+		local list: { Plugin } = {}
+		for _, plugin in plugins or {} :: { Plugin } do
+			if Platforms.runs(plugin.repo, plugin.path, system) then
+				table.insert(list, plugin)
+			end
+		end
+		local counts = Browse.counts(list)
+		-- What is installed shows whatever the system.
+		counts[Categories.INSTALLED] = installed_count
+		kept = { plugins = list, counts = counts }
+		cuts[system] = kept
+	end
+	return kept.plugins, kept.counts
 end
 
 local function take(list: { Plugin })
-	plugins, counts = list, Browse.counts(list)
+	plugins = list
 	match()
 end
 
@@ -135,10 +162,10 @@ end
 
 -- Every shelf the state asks for, before the limit.
 local function shelves(state: State): { Browse.Shelf }
-	local all: { Plugin } = plugins or {}
+	local all = offered()
 	if state.category == Categories.INSTALLED then
 		local here = table.clone(own)
-		for _, plugin in all do
+		for _, plugin in plugins or {} :: { Plugin } do
 			if installed[plugin.id] then
 				table.insert(here, plugin)
 			end
@@ -257,6 +284,17 @@ local function step_category(state: State, by: number)
 	restart(state)
 end
 
+local function choose_system(to: string)
+	system = to
+	tern.kv.set(SYSTEM, to)
+	for _, each in panes do
+		if not each.open then
+			restart(each)
+		end
+	end
+	render_all()
+end
+
 local function change(state: State, verb: Changes.Verb)
 	local plugin = selected(state)
 	local has = if plugin then installed[plugin.id] else nil
@@ -357,6 +395,10 @@ local KEYS: { [string]: (State) -> () } = {
 	end,
 	p = function(state)
 		act(state, "try")
+	end,
+	s = function()
+		local choices = Platforms.choices
+		choose_system(choices[(table.find(choices, system) or 1) % #choices + 1])
 	end,
 	r = refresh,
 	a = function(state)
@@ -549,7 +591,8 @@ tern.block.define("store", {
 			cx:frame(state.ops)
 			state.ops = {}
 		end
-		local similar = if plugin then Browse.similar(plugins or {}, plugin, 4) else {}
+		local list, counts = offered()
+		local similar = if plugin then Browse.similar(list, plugin, 4) else {}
 		return View.draw({
 			size = kind :: View.Size,
 			columns = columns,
@@ -561,6 +604,7 @@ tern.block.define("store", {
 			more = total - #flat,
 			category = state.category,
 			sort = state.sort,
+			system = system,
 			query = state.query,
 			loading = loading,
 			error = problem,
@@ -586,6 +630,8 @@ tern.block.define("store", {
 		elseif ev.ev == "change" and ev.id == "main.head.sort" then
 			state.sort = ev.value
 			restart(state)
+		elseif ev.ev == "change" and ev.id == "main.head.system" and table.find(Platforms.choices, ev.value) then
+			choose_system(ev.value)
 		elseif ev.ev == "change" and ev.id == "main.head.category" then
 			act(state, "category", ev.value)
 		end
