@@ -6,12 +6,22 @@ A plugin store inside [Tern](https://github.com/stencil-hq/tern). It shows the c
 [Awesome Tern](https://github.com/theblazehen/awesome-tern) list by what a plugin does for you, with its
 screenshot first.
 
-In development: it browses the list, but does not install plugins yet.
+- **Opens where you are**, in the focused pane's place. Close it and that pane is back as it was.
+- **A page for each plugin**: its README, the panels and commands it brings, and what is like it.
+- **In your Tern**: a picture of the plugin in your own theme, layout and fonts, without installing it.
+- **Dressed as your Tern**: colours, corners and fonts come from your theme, and it holds still with *Reduce motion*.
+
+In development: it does not install plugins yet; it copies the command that does.
 
 ## What it reads
 
 The list and its star counts come from Awesome Tern on GitHub, and each screenshot from the address the list
-gives. Both are kept in the plugin's data folder. Nothing about you is sent.
+gives. Both are kept in the plugin's data folder. A plugin's page reads `README.md`, `plugin.toml` and the window
+half from its repository. Nothing about you is sent.
+
+**A preview runs the plugin.** It clones the repository and opens it in a hidden Tern, so its code runs on your
+computer with your rights, as it would once installed. It only happens when you press *Run the preview*. The clone
+is removed afterwards and the picture is kept. Without a graphics card it takes a minute or two.
 
 ## Layout
 
@@ -22,7 +32,7 @@ gives. Both are kept in the plugin's data folder. Nothing about you is sent.
 | `host.luau` | The block: its state, keys and events |
 | `style.css` | The look, for this block only |
 | `lib/` | One job for each module |
-| `tests/` | `test_*.luau` for the modules, `*.txt` scenarios for the block in a headless Tern |
+| `tests/` | `test_*.luau` for the modules, `*.txt` scenarios for the block in a headless Tern, over the made-up list in `catalog/` |
 
 Modules in `lib/` that say so at their top do not use Tern's API, so they are tested without Tern.
 
