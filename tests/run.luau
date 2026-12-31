@@ -5,5 +5,6 @@ local check = require("./check")
 require("./test_browse")
 require("./test_catalog")
 require("./test_line")
+require("./test_manifest")
 
 print(`{check.count} checks passed`)
