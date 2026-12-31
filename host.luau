@@ -447,8 +447,8 @@ tern.block.define("store", {
 			restart(state)
 		elseif ev.ev == "action" and ev.act then
 			act(state, ev.act, ev.value)
-		elseif ev.ev == "select" and (ev.value == "readme" or ev.value == "preview") then
-			state.tab = ev.value
+		elseif ev.ev == "select" and (ev.item == "readme" or ev.item == "preview") then
+			state.tab = ev.item
 		elseif ev.ev == "focus" then
 			state.typing = ev.id == View.SEARCH
 		elseif ev.ev == "change" and ev.id == "main.head.sort" then

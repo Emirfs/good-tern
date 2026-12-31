@@ -15,6 +15,11 @@ key Tab
 plugins expect "See it in your own Tern"
 wait 400
 shot preview
+# A click on a tab does what its key does.
+click ".sf-tab[data-tab='readme']"
+plugins expect "Starts the fun"
+click ".sf-tab[data-tab='preview']"
+plugins expect "See it in your own Tern"
 # Another plugin, one without a README.
 key Tab
 key ArrowRight
