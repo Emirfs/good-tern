@@ -1,4 +1,4 @@
-# In a narrow pane the details take the list's place, and the categories are a menu.
+# In a narrow pane the categories are a menu and a plugin's page is one column.
 #   GOOD_TERN_CATALOG=tests/catalog tern plugin test .
 size 620 900
 plugins run plugin.good-tern.open
@@ -8,6 +8,6 @@ shot list
 key Enter
 plugins expect "Copy install command"
 wait 300
-shot details
+shot page
 key Escape
 plugins expect "Popular"
