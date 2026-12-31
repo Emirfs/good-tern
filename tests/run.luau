@@ -6,6 +6,7 @@ require("./test_browse")
 require("./test_catalog")
 require("./test_line")
 require("./test_manifest")
+require("./test_origin")
 require("./test_readme")
 require("./test_scene")
 
