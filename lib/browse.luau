@@ -10,9 +10,6 @@ local Browse = {}
 export type Sort = "stars" | "updated" | "name"
 export type Shelf = { title: string, plugins: { Plugin } }
 
---- How many plugins each of the front page's first shelves holds.
-Browse.SHELF = 6
-
 local function words(query: string): { string }
 	local out = {}
 	for word in string.gmatch(string.lower(query), "%S+") do
@@ -72,14 +69,14 @@ function Browse.filter(plugins: { Plugin }, category: string, query: string, sor
 	return out
 end
 
---- The front page: the most starred, the last updated of the others, then the rest by stars. No plugin is on
---- two shelves.
-function Browse.front(plugins: { Plugin }): { Shelf }
+--- The front page: the `count` most starred, as many of the others by their last push, then the rest by stars.
+--- No plugin is on two shelves.
+function Browse.front(plugins: { Plugin }, count: number): { Shelf }
 	local taken: { [Plugin]: boolean } = {}
-	local function take(sort: Sort, count: number): { Plugin }
+	local function take(sort: Sort, most: number): { Plugin }
 		local out = {}
 		for _, plugin in Browse.filter(plugins, Categories.ALL, "", sort) do
-			if #out >= count then
+			if #out >= most then
 				break
 			elseif not taken[plugin] then
 				taken[plugin] = true
@@ -90,8 +87,8 @@ function Browse.front(plugins: { Plugin }): { Shelf }
 	end
 	local shelves: { Shelf } = {}
 	for _, shelf in {
-		{ title = "Popular", plugins = take("stars", Browse.SHELF) },
-		{ title = "Recently updated", plugins = take("updated", Browse.SHELF) },
+		{ title = "Popular", plugins = take("stars", count) },
+		{ title = "Recently updated", plugins = take("updated", count) },
 		{ title = "All the others", plugins = take("stars", math.huge) },
 	} do
 		if #shelf.plugins > 0 then

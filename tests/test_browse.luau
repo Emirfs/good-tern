@@ -52,12 +52,12 @@ local many = {}
 for i = 1, 14 do
 	table.insert(many, plugin(`p{i}`, "Fun", 100 - i, string.format("2026-11-%02d", i)))
 end
-local front = Browse.front(many)
+local front = Browse.front(many, 6)
 check.eq(#front, 3, "three shelves")
 check.eq(names(front[1].plugins), "p1 p2 p3 p4 p5 p6", "the most starred")
 check.eq(names(front[2].plugins), "p14 p13 p12 p11 p10 p9", "the last updated of the others")
 check.eq(names(front[3].plugins), "p7 p8", "the rest")
-check.eq(#Browse.front({ many[1] }), 1, "no empty shelf")
+check.eq(#Browse.front({ many[1] }, 6), 1, "no empty shelf")
 
 -- Ages
 local now = os.time({ year = 2026, month = 12, day = 31, hour = 12 })
