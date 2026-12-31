@@ -1,0 +1,27 @@
+# A plugin's page: its README, what it brings, and the preview's question, over tests/catalog.
+#   GOOD_TERN_CATALOG=tests/catalog tern plugin test .
+size 1500 900
+run "echo the pane under the store"
+expect "the pane under the store"
+plugins run plugin.good-tern.open
+plugins expect "Popular"
+key Enter
+plugins expect "Starts the fun"
+plugins expect "A command: Open the fun"
+plugins expect "Tern 1.0.1 or later"
+wait 400
+shot readme
+key Tab
+plugins expect "See it in your own Tern"
+wait 400
+shot preview
+# Another plugin, one without a README.
+key Tab
+key ArrowRight
+plugins expect "No README arrived"
+key Escape
+plugins expect "Popular"
+# Closing the store brings back the pane it stood over.
+key Escape
+expect "the pane under the store"
+shot closed
